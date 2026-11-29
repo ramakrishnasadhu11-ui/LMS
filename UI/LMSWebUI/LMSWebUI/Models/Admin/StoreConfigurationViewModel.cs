@@ -57,6 +57,21 @@ namespace LMSWebUI.Models.Admin
         [StringLength(150, ErrorMessage = "Email cannot exceed 150 characters.")]
         public string Email { get; set; }
 
+        [Display(Name = "Store Admin notification email")]
+        [EmailAddress(ErrorMessage = "Please enter a valid Store Admin notification email address.")]
+        [StringLength(150, ErrorMessage = "Store Admin notification email cannot exceed 150 characters.")]
+        public string StoreAdminEmail { get; set; }
+
+        [Display(Name = "Store Manager notification email")]
+        [EmailAddress(ErrorMessage = "Please enter a valid Store Manager notification email address.")]
+        [StringLength(150, ErrorMessage = "Store Manager notification email cannot exceed 150 characters.")]
+        public string StoreManagerEmail { get; set; }
+
+        [Display(Name = "Processing Team notification email")]
+        [EmailAddress(ErrorMessage = "Please enter a valid Processing Team notification email address.")]
+        [StringLength(150, ErrorMessage = "Processing Team notification email cannot exceed 150 characters.")]
+        public string ProcessingTeamEmail { get; set; }
+
         [Display(Name = "Address Line 1")]
         [Required(ErrorMessage = "Address line 1 is required.")]
         [StringLength(200, ErrorMessage = "Address line 1 cannot exceed 200 characters.")]

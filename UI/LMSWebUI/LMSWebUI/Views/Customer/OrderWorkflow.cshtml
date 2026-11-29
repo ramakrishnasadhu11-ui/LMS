@@ -309,6 +309,15 @@
         font-weight: 600;
     }
 
+    .wf-inspection-modal { display:none; position:fixed; z-index:1050; inset:0; background:rgba(15,23,42,.45); padding:5vh 12px; }
+    .wf-inspection-dialog { max-width:760px; max-height:90vh; overflow:auto; margin:0 auto; background:#fff; border-radius:10px; box-shadow:0 12px 40px rgba(15,23,42,.25); }
+    .wf-inspection-head { display:flex; justify-content:space-between; gap:12px; padding:14px 18px; color:#fff; background:linear-gradient(90deg,var(--els-primary),var(--els-primary-dark)); }
+    .wf-inspection-close { border:0; background:transparent; color:#fff; font-size:22px; cursor:pointer; }
+    .wf-inspection-body { padding:14px 18px; }
+    .wf-inspection-piece { border:1px solid var(--els-border); border-radius:8px; padding:10px; margin-bottom:10px; background:var(--els-background); }
+    .wf-inspection-piece:last-child { margin-bottom:0; }
+    .wf-inspection-muted { color:#64748b; font-style:italic; }
+
     @@media (max-width: 1100px) {
         .wf-filters {
             grid-template-columns: 1fr;
@@ -412,6 +421,12 @@
                     </tbody>
                 </table>
             </div>
+        </div>
+    </div>
+    <div id="wfInspectionModal" class="wf-inspection-modal" role="dialog" aria-modal="true" aria-labelledby="wfInspectionTitle">
+        <div class="wf-inspection-dialog">
+            <div class="wf-inspection-head"><strong id="wfInspectionTitle">Garment inspection</strong><button type="button" class="wf-inspection-close" aria-label="Close">&times;</button></div>
+            <div id="wfInspectionBody" class="wf-inspection-body"></div>
         </div>
     </div>
 </section>
@@ -1100,7 +1115,10 @@
                 actions += "<button type='button' class='btn btn-xs wf-settle-btn' style='background:#1f4e79; color:#fff; border:1px solid #1f4e79;' data-order='" + ordNo + "' data-pending='" + pending.toFixed(2) + "' data-mode='" + wfEsc(o.PaymentMode || o.paymentMode || "Cash") + "'>Settle</button>";
             }
 
-            actions += "<button type='button' class='btn btn-xs wf-quick-btn wf-print-tags-btn' data-order='" + ordNo + "'>Tags</button>"
+            window.LMSWorkflowOrders = window.LMSWorkflowOrders || {};
+            window.LMSWorkflowOrders[o.OrderNo || o.orderNo || ""] = o;
+            actions += "<button type='button' class='btn btn-xs wf-quick-btn wf-inspection-btn' data-order='" + ordNo + "' onclick=\"window.LMSShowInspection(this.getAttribute('data-order'))\">Inspection</button>"
+                + "<button type='button' class='btn btn-xs wf-quick-btn wf-print-tags-btn' data-order='" + ordNo + "'>Tags</button>"
                 + "<button type='button' class='btn btn-xs wf-quick-btn wf-print-bill-btn' data-order='" + ordNo + "'>Print Bill</button>"
                 + "<button type='button' class='btn btn-xs wf-quick-btn wf-download-pdf-btn' data-order='" + ordNo + "'>PDF</button>"
                 + "<button type='button' class='btn btn-xs wf-quick-btn wf-email-bill-btn' data-order='" + ordNo + "' data-email='" + customerEmail + "'>Email Bill</button>"
@@ -1498,7 +1516,10 @@
                 actionHtml += "<button type='button' class='btn btn-xs wf-settle-btn' style='background:#1f4e79; color:#fff; border:1px solid #1f4e79;' data-order='" + orderNo + "' data-pending='" + pendingAmount.toFixed(2) + "'>Settle</button>";
             }
 
-            actionHtml += "<button type='button' class='btn btn-xs wf-quick-btn wf-print-tags-btn' data-order='" + orderNo + "'>Tags</button>"
+            window.LMSWorkflowOrders = window.LMSWorkflowOrders || {};
+            window.LMSWorkflowOrders[o.OrderNo || o.orderNo || ""] = o;
+            actionHtml += "<button type='button' class='btn btn-xs wf-quick-btn wf-inspection-btn' data-order='" + orderNo + "' onclick=\"window.LMSShowInspection(this.getAttribute('data-order'))\">Inspection</button>"
+                + "<button type='button' class='btn btn-xs wf-quick-btn wf-print-tags-btn' data-order='" + orderNo + "'>Tags</button>"
                 + "<button type='button' class='btn btn-xs wf-quick-btn wf-print-bill-btn' data-order='" + orderNo + "'>Print Bill</button>"
                 + "<button type='button' class='btn btn-xs wf-quick-btn wf-download-pdf-btn' data-order='" + orderNo + "'>PDF</button>"
                 + "<button type='button' class='btn btn-xs wf-quick-btn wf-email-bill-btn' data-order='" + orderNo + "' data-email='" + customerEmail + "'>Email Bill</button>"
@@ -1786,4 +1807,53 @@
     }
     */
 })();
+</script>
+<script>
+    (function () {
+        function esc(value) {
+            var div = document.createElement('div');
+            div.textContent = value === null || value === undefined ? '' : String(value);
+            return div.innerHTML;
+        }
+
+        function value(obj, upper, lower) {
+            return obj && (obj[upper] !== undefined ? obj[upper] : obj[lower]);
+        }
+
+        window.LMSShowInspection = function (orderNo) {
+            var order = (window.LMSWorkflowOrders || {})[orderNo] || {};
+            var items = value(order, 'Items', 'items') || [];
+            var html = '';
+            (Array.isArray(items) ? items : []).forEach(function (item) {
+                var details = value(item, 'PieceDetails', 'pieceDetails') || [];
+                if (!Array.isArray(details) || !details.length) {
+                    var hasItemDetails = ['BrandName', 'PrimaryColor', 'SecondaryColor', 'Pattern', 'ExistingDefects', 'DefectRemarks', 'SpecialInstructions'].some(function (key) { return value(item, key, key.charAt(0).toLowerCase() + key.substring(1)); });
+                    details = hasItemDetails ? [item] : [];
+                }
+                details.forEach(function (detail, index) {
+                    var colour = [value(detail, 'PrimaryColor', 'primaryColor'), value(detail, 'SecondaryColor', 'secondaryColor')].filter(Boolean).join(' / ');
+                    html += '<div class="wf-inspection-piece"><strong>' + esc(value(item, 'ItemName', 'itemName') || 'Item') + ' - Piece ' + esc(value(detail, 'PieceNo', 'pieceNo') || index + 1) + '</strong>';
+                    [['Brand', 'BrandName', 'brandName'], ['Colour', null, null], ['Pattern', 'Pattern', 'pattern']].forEach(function (row) {
+                        var text = row[1] ? value(detail, row[1], row[2]) : colour;
+                        if (text) html += '<div><b>' + row[0] + ':</b> ' + esc(text) + '</div>';
+                    });
+                    if (value(detail, 'ExistingDefects', 'existingDefects')) html += '<div><b>Customer-reported defects:</b> ' + esc(value(detail, 'ExistingDefects', 'existingDefects')) + '</div>';
+                    if (value(detail, 'DefectRemarks', 'defectRemarks')) html += '<div><b>Processing observations:</b> ' + esc(value(detail, 'DefectRemarks', 'defectRemarks')) + '</div>';
+                    if (value(detail, 'SpecialInstructions', 'specialInstructions')) html += '<div><b>Special instructions:</b> ' + esc(value(detail, 'SpecialInstructions', 'specialInstructions')) + '</div>';
+                    html += '</div>';
+                });
+            });
+            var body = document.getElementById('wfInspectionBody');
+            var modal = document.getElementById('wfInspectionModal');
+            if (!body || !modal) return;
+            body.innerHTML = html || '<div class="wf-inspection-muted">No inspection metadata recorded for this order.</div>';
+            document.getElementById('wfInspectionTitle').textContent = 'Garment inspection - ' + (orderNo || 'Order');
+            modal.style.display = 'block';
+        };
+
+        var modal = document.getElementById('wfInspectionModal');
+        var close = modal && modal.querySelector('.wf-inspection-close');
+        if (close) close.addEventListener('click', function () { modal.style.display = 'none'; });
+        if (modal) modal.addEventListener('click', function (event) { if (event.target === modal) modal.style.display = 'none'; });
+    })();
 </script>

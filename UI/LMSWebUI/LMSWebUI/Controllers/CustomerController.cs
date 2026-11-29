@@ -6963,6 +6963,19 @@ namespace LMSWebUI.Controllers
                 return false;
             }
 
+            var notificationEmails = new[]
+            {
+                model.StoreAdminEmail,
+                model.StoreManagerEmail,
+                model.ProcessingTeamEmail
+            };
+
+            if (notificationEmails.Any(email => !string.IsNullOrWhiteSpace(email) && !new EmailAddressAttribute().IsValid(email)))
+            {
+                validationError = "Please provide valid internal notification email addresses.";
+                return false;
+            }
+
             if (!string.IsNullOrWhiteSpace(model.TimeZoneIana))
             {
                 try
