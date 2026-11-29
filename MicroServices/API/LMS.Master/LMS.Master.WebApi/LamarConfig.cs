@@ -16,6 +16,7 @@ namespace LMS.Master.WebApi
            public static void RegisterContainer(ServiceRegistry lamarRegistryContainer)
         {
             lamarRegistryContainer.AddTransient<ICustomer, Customerservice>();
+            lamarRegistryContainer.AddScoped<INotificationOutboxService, NotificationOutboxService>();
 
             lamarRegistryContainer.AddScoped<IHttpContextAccessor, HttpContextAccessor>();
             lamarRegistryContainer

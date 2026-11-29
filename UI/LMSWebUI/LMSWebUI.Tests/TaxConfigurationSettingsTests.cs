@@ -1280,6 +1280,29 @@ namespace LMSWebUI.Tests
         }
 
         [Fact]
+        public void SetupCreateOrder_View_ReviewConfirmation_SubmitsExistingFormPipeline()
+        {
+            var viewPath = Path.GetFullPath(Path.Combine(
+                AppContext.BaseDirectory,
+                "..", "..", "..", "..",
+                "LMSWebUI",
+                "Views",
+                "Customer",
+                "SetupCreateOrder.cshtml"));
+
+            var content = File.ReadAllText(viewPath);
+            var confirmHandlerStart = content.IndexOf("orderReviewConfirmBtn.addEventListener(\"click\"", StringComparison.Ordinal);
+            var confirmHandlerEnd = content.IndexOf("document.addEventListener(\"keydown\"", confirmHandlerStart, StringComparison.Ordinal);
+
+            Assert.True(confirmHandlerStart >= 0);
+            Assert.True(confirmHandlerEnd > confirmHandlerStart);
+
+            var confirmHandler = content.Substring(confirmHandlerStart, confirmHandlerEnd - confirmHandlerStart);
+            Assert.Contains("form.requestSubmit();", confirmHandler, StringComparison.Ordinal);
+            Assert.DoesNotContain("Click Save Order to continue", confirmHandler, StringComparison.Ordinal);
+        }
+
+        [Fact]
         public void SetupCreateOrder_Js_NewOrderStartsWithPaidNowZero()
         {
             var engine = CreateSetupCreateOrderCalculationEngine(allowPartialPayment: true, taxEnabled: false, gstPercent: 0m, pricesIncludeTax: false, currentAdvanceBalance: 0m);

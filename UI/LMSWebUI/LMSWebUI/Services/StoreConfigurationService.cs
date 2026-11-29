@@ -141,6 +141,9 @@ namespace LMSWebUI.Services
             model.ContactPerson = model.ContactPerson?.Trim();
             model.PhoneNumber = model.PhoneNumber?.Trim();
             model.Email = model.Email?.Trim();
+            model.StoreAdminEmail = model.StoreAdminEmail?.Trim();
+            model.StoreManagerEmail = model.StoreManagerEmail?.Trim();
+            model.ProcessingTeamEmail = model.ProcessingTeamEmail?.Trim();
             model.AddressLine1 = model.AddressLine1?.Trim();
             model.AddressLine2 = model.AddressLine2?.Trim();
             model.City = model.City?.Trim();
@@ -184,6 +187,9 @@ namespace LMSWebUI.Services
             return !string.IsNullOrWhiteSpace(model.ContactPerson)
                    || !string.IsNullOrWhiteSpace(model.PhoneNumber)
                    || !string.IsNullOrWhiteSpace(model.Email)
+                   || !string.IsNullOrWhiteSpace(model.StoreAdminEmail)
+                   || !string.IsNullOrWhiteSpace(model.StoreManagerEmail)
+                   || !string.IsNullOrWhiteSpace(model.ProcessingTeamEmail)
                    || !string.IsNullOrWhiteSpace(model.AddressLine1)
                    || !string.IsNullOrWhiteSpace(model.AddressLine2)
                    || !string.IsNullOrWhiteSpace(model.City)

@@ -4704,7 +4704,7 @@
                 : "<span class='order-history-settled'>Settled</span>";
             var actionHtml = "<div class='order-history-actions'>"
                 + settleActionHtml
-                + "<button type='button' class='order-history-action-btn history-view-order-btn' data-order-no='" + orderNo + "'>View</button>"
+                + "<button type='button' class='order-history-action-btn history-view-order-btn' data-order-no='" + orderNo + "'>Inspection</button>"
                 + "<button type='button' class='order-history-action-btn history-print-bill-btn' data-order-no='" + orderNo + "'>Print Bill</button>"
                 + "<button type='button' class='order-history-action-btn history-pdf-btn' data-order-no='" + orderNo + "'>PDF</button>"
                 + "<button type='button' class='order-history-action-btn history-email-btn' data-order-no='" + orderNo + "' data-email='" + customerEmail + "'>Email</button>"
@@ -6593,7 +6593,14 @@
                     reviewedOrderSignature = buildCurrentReviewSignature();
                     reviewConfirmationAcknowledged = true;
                     closeOrderReviewModal();
-                    showToast("Order review confirmed. Click Save Order to continue.", true);
+                    if (typeof form.requestSubmit === "function") {
+                        form.requestSubmit();
+                    } else {
+                        var createOrderButton = document.getElementById("createOrderBtn");
+                        if (createOrderButton) {
+                            createOrderButton.click();
+                        }
+                    }
                 });
             }
 

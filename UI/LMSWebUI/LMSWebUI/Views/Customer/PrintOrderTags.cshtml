@@ -31,6 +31,9 @@
         .tag-title { font-size:34px; line-height:1.05; font-weight:900; letter-spacing:.5px; margin:0 0 6px 0; color:#000; }
         .tag-item-name { font-size:18px; font-weight:900; margin:0 0 8px 0; color:#111; border-top:1px solid #d1d5db; padding-top:6px; }
         .tag-row { font-size:12px; margin:2px 0; color:#111; }
+        .tag-inspection { margin-top:6px; padding-top:5px; border-top:1px dashed #9ca3af; font-size:11px; line-height:1.35; }
+        .tag-inspection-label { font-weight:700; }
+        .tag-inspection-muted { color:#6b7280; font-style:italic; }
         .tag-barcode-wrap { margin-top:6px; border-top:1px dashed #9ca3af; padding-top:6px; }
         .tag-barcode { width:100%; max-width:220px; height:38px; display:block; }
         .tag-barcode-text { font-family: Consolas, monospace; font-size:10px; letter-spacing:.4px; word-break:break-all; }
@@ -59,6 +62,9 @@
                     var usePersistedTagNo = qty <= 1 && !string.IsNullOrWhiteSpace(persistedTagNo);
                     var displayTagNo = usePersistedTagNo ? persistedTagNo : generatedTagNo;
                     var itemName = string.IsNullOrWhiteSpace(item.ItemName) ? "Item" : item.ItemName.Trim();
+                     var pieceDetail = (item.PieceDetails ?? new List<LMSWebUI.Models.Customer.LaundryGarmentPieceDetailDto>())
+                         .FirstOrDefault(x => x != null && x.PieceNo == runningPieceIndex)
+                         ?? ((qty == 1) ? (item.PieceDetails ?? new List<LMSWebUI.Models.Customer.LaundryGarmentPieceDetailDto>()).FirstOrDefault(x => x != null) : null);
                     var invoiceNo = string.IsNullOrWhiteSpace(Model?.InvoiceNo) ? Model?.OrderNo : Model?.InvoiceNo;
                     var barcodePayload = (displayTagNo + "|" + (invoiceNo ?? string.Empty) + "|" + (Model?.CustomerName ?? string.Empty) + "|" + itemName + "|" + runningPieceIndex + "/" + perTagPieceCount);
                     <div class="tag-card">
@@ -68,6 +74,32 @@
                         <div class="tag-row"><b>Customer:</b> @Model?.CustomerName</div>
                         <div class="tag-row"><b>Service:</b> @Model?.ServiceType</div>
                         <div class="tag-row"><b>Piece:</b> @runningPieceIndex/@perTagPieceCount</div>
+                         @if (pieceDetail != null)
+                         {
+                             <div class="tag-inspection">
+                                 @if (!string.IsNullOrWhiteSpace(pieceDetail.BrandName)) { <div><b>Brand:</b> @pieceDetail.BrandName</div> }
+                                 @if (!string.IsNullOrWhiteSpace(pieceDetail.PrimaryColor) || !string.IsNullOrWhiteSpace(pieceDetail.SecondaryColor)) { <div><b>Colour:</b> @pieceDetail.PrimaryColor@(string.IsNullOrWhiteSpace(pieceDetail.SecondaryColor) ? "" : " / " + pieceDetail.SecondaryColor)</div> }
+                                 @if (!string.IsNullOrWhiteSpace(pieceDetail.Pattern)) { <div><b>Pattern:</b> @pieceDetail.Pattern</div> }
+                                 @if (!string.IsNullOrWhiteSpace(pieceDetail.ExistingDefects)) { <div><span class="tag-inspection-label">Customer-reported defects:</span> @pieceDetail.ExistingDefects</div> }
+                                 @if (!string.IsNullOrWhiteSpace(pieceDetail.DefectRemarks)) { <div><span class="tag-inspection-label">Processing observations:</span> @pieceDetail.DefectRemarks</div> }
+                                 @if (!string.IsNullOrWhiteSpace(pieceDetail.SpecialInstructions)) { <div><b>Special instructions:</b> @pieceDetail.SpecialInstructions</div> }
+                             </div>
+                         }
+                         else if (!string.IsNullOrWhiteSpace(item.BrandName) || !string.IsNullOrWhiteSpace(item.PrimaryColor) || !string.IsNullOrWhiteSpace(item.SecondaryColor) || !string.IsNullOrWhiteSpace(item.Pattern) || !string.IsNullOrWhiteSpace(item.ExistingDefects) || !string.IsNullOrWhiteSpace(item.DefectRemarks) || !string.IsNullOrWhiteSpace(item.SpecialInstructions))
+                         {
+                             <div class="tag-inspection">
+                                 @if (!string.IsNullOrWhiteSpace(item.BrandName)) { <div><b>Brand:</b> @item.BrandName</div> }
+                                 @if (!string.IsNullOrWhiteSpace(item.PrimaryColor) || !string.IsNullOrWhiteSpace(item.SecondaryColor)) { <div><b>Colour:</b> @item.PrimaryColor@(string.IsNullOrWhiteSpace(item.SecondaryColor) ? "" : " / " + item.SecondaryColor)</div> }
+                                 @if (!string.IsNullOrWhiteSpace(item.Pattern)) { <div><b>Pattern:</b> @item.Pattern</div> }
+                                 @if (!string.IsNullOrWhiteSpace(item.ExistingDefects)) { <div><span class="tag-inspection-label">Customer-reported defects:</span> @item.ExistingDefects</div> }
+                                 @if (!string.IsNullOrWhiteSpace(item.DefectRemarks)) { <div><span class="tag-inspection-label">Processing observations:</span> @item.DefectRemarks</div> }
+                                 @if (!string.IsNullOrWhiteSpace(item.SpecialInstructions)) { <div><b>Special instructions:</b> @item.SpecialInstructions</div> }
+                             </div>
+                         }
+                         else
+                         {
+                             <div class="tag-inspection-muted">No inspection metadata recorded.</div>
+                         }
                         <div class="tag-barcode-wrap">
                             <svg class="tag-barcode" data-barcode="@barcodePayload" data-tag="@displayTagNo" role="img" aria-label="Barcode for @displayTagNo"></svg>
                             <div class="tag-barcode-text">@barcodePayload</div>

@@ -214,6 +214,9 @@
         .items-table .num { text-align: right; }
         .items-table .center { text-align: center; }
         .items-table .tag-col { font-family: Consolas, monospace; font-size: 12px; }
+        .inspection { margin-top: 5px; padding: 5px 7px; border-left: 3px solid var(--inv-primary); background: var(--inv-primary-soft); font-size: 11px; line-height: 1.4; }
+        .inspection-label { font-weight: 700; color: var(--inv-primary); }
+        .inspection-muted { color: var(--inv-muted); font-style: italic; }
 
         .summary-wrap {
             margin-top: 16px;
@@ -361,9 +364,45 @@
                     {
                         rowNo++;
                         var lineTotal = item.UnitPrice * item.Quantity;
+                        var pieceDetails = (item.PieceDetails ?? new List<LMSWebUI.Models.Customer.LaundryGarmentPieceDetailDto>())
+                            .Where(x => x != null)
+                            .OrderBy(x => x.PieceNo)
+                            .ToList();
                         <tr>
                             <td class="center">@rowNo</td>
-                            <td>@item.ItemName</td>
+                            <td>
+                                @item.ItemName
+                                @if (pieceDetails.Count > 0)
+                                {
+                                    foreach (var detail in pieceDetails)
+                                    {
+                                        <div class="inspection">
+                                            <div><span class="inspection-label">Piece @detail.PieceNo</span></div>
+                                            @if (!string.IsNullOrWhiteSpace(detail.BrandName)) { <div><b>Brand:</b> @detail.BrandName</div> }
+                                            @if (!string.IsNullOrWhiteSpace(detail.PrimaryColor) || !string.IsNullOrWhiteSpace(detail.SecondaryColor)) { <div><b>Colour:</b> @detail.PrimaryColor@(string.IsNullOrWhiteSpace(detail.SecondaryColor) ? "" : " / " + detail.SecondaryColor)</div> }
+                                            @if (!string.IsNullOrWhiteSpace(detail.Pattern)) { <div><b>Pattern:</b> @detail.Pattern</div> }
+                                            @if (!string.IsNullOrWhiteSpace(detail.ExistingDefects)) { <div><span class="inspection-label">Customer-reported defects:</span> @detail.ExistingDefects</div> }
+                                            @if (!string.IsNullOrWhiteSpace(detail.DefectRemarks)) { <div><span class="inspection-label">Processing observations:</span> @detail.DefectRemarks</div> }
+                                            @if (!string.IsNullOrWhiteSpace(detail.SpecialInstructions)) { <div><b>Special instructions:</b> @detail.SpecialInstructions</div> }
+                                        </div>
+                                    }
+                                }
+                                else if (!string.IsNullOrWhiteSpace(item.BrandName) || !string.IsNullOrWhiteSpace(item.PrimaryColor) || !string.IsNullOrWhiteSpace(item.SecondaryColor) || !string.IsNullOrWhiteSpace(item.Pattern) || !string.IsNullOrWhiteSpace(item.ExistingDefects) || !string.IsNullOrWhiteSpace(item.DefectRemarks) || !string.IsNullOrWhiteSpace(item.SpecialInstructions))
+                                {
+                                    <div class="inspection">
+                                        @if (!string.IsNullOrWhiteSpace(item.BrandName)) { <div><b>Brand:</b> @item.BrandName</div> }
+                                        @if (!string.IsNullOrWhiteSpace(item.PrimaryColor) || !string.IsNullOrWhiteSpace(item.SecondaryColor)) { <div><b>Colour:</b> @item.PrimaryColor@(string.IsNullOrWhiteSpace(item.SecondaryColor) ? "" : " / " + item.SecondaryColor)</div> }
+                                        @if (!string.IsNullOrWhiteSpace(item.Pattern)) { <div><b>Pattern:</b> @item.Pattern</div> }
+                                        @if (!string.IsNullOrWhiteSpace(item.ExistingDefects)) { <div><span class="inspection-label">Customer-reported defects:</span> @item.ExistingDefects</div> }
+                                        @if (!string.IsNullOrWhiteSpace(item.DefectRemarks)) { <div><span class="inspection-label">Processing observations:</span> @item.DefectRemarks</div> }
+                                        @if (!string.IsNullOrWhiteSpace(item.SpecialInstructions)) { <div><b>Special instructions:</b> @item.SpecialInstructions</div> }
+                                    </div>
+                                }
+                                else
+                                {
+                                    <div class="inspection-muted">No inspection metadata recorded.</div>
+                                }
+                            </td>
                             <td class="tag-col">@(string.IsNullOrWhiteSpace(item.TagNo) ? "-" : item.TagNo)</td>
                             <td class="num">@await ((IHtmlHelper)Html).FormatCurrencyAsync(item.UnitPrice)</td>
                             <td class="num">@item.Quantity</td>

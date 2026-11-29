@@ -42,6 +42,73 @@ namespace LMSWebUI.Tests
         }
 
         [Fact]
+        public async Task StoreNotificationRecipients_RoundTripPerTenantAndStore()
+        {
+            var cache = new MemoryCache(new MemoryCacheOptions());
+            var api = new InMemoryLoginApiClient();
+            var scs = new StoreConfigurationService(api, cache);
+
+            await scs.SaveAsync(new StoreConfigurationViewModel
+            {
+                TenantName = "tenant-a@example.com",
+                StoreCode = "S1",
+                StoreAdminEmail = " admin-s1@example.com ",
+                StoreManagerEmail = "manager-s1@example.com",
+                ProcessingTeamEmail = "processing-s1@example.com"
+            });
+
+            await scs.SaveAsync(new StoreConfigurationViewModel
+            {
+                TenantName = "tenant-a@example.com",
+                StoreCode = "S2",
+                StoreAdminEmail = "admin-s2@example.com"
+            });
+
+            await scs.SaveAsync(new StoreConfigurationViewModel
+            {
+                TenantName = "tenant-b@example.com",
+                StoreCode = "S1",
+                StoreAdminEmail = "admin-other-tenant@example.com"
+            });
+
+            var storeOne = await scs.LoadAsync("tenant-a@example.com", "S1");
+            var storeTwo = await scs.LoadAsync("tenant-a@example.com", "S2");
+            var otherTenant = await scs.LoadAsync("tenant-b@example.com", "S1");
+
+            Assert.Equal("admin-s1@example.com", storeOne.StoreAdminEmail);
+            Assert.Equal("manager-s1@example.com", storeOne.StoreManagerEmail);
+            Assert.Equal("processing-s1@example.com", storeOne.ProcessingTeamEmail);
+            Assert.Equal("admin-s2@example.com", storeTwo.StoreAdminEmail);
+            Assert.Null(storeTwo.StoreManagerEmail);
+            Assert.Null(storeTwo.ProcessingTeamEmail);
+            Assert.Equal("admin-other-tenant@example.com", otherTenant.StoreAdminEmail);
+        }
+
+        [Fact]
+        public async Task LegacyStoreConfiguration_LoadsWithEmptyNotificationRecipients()
+        {
+            var cache = new MemoryCache(new MemoryCacheOptions());
+            var api = new InMemoryLoginApiClient();
+            var scs = new StoreConfigurationService(api, cache);
+
+            await scs.SaveAsync(new StoreConfigurationViewModel
+            {
+                TenantName = "tenant@example.com",
+                StoreCode = "S1",
+                StoreName = "Legacy Store",
+                Email = "store@example.com"
+            });
+
+            var loaded = await scs.LoadAsync("tenant@example.com", "S1");
+
+            Assert.Equal("Legacy Store", loaded.StoreName);
+            Assert.Equal("store@example.com", loaded.Email);
+            Assert.Null(loaded.StoreAdminEmail);
+            Assert.Null(loaded.StoreManagerEmail);
+            Assert.Null(loaded.ProcessingTeamEmail);
+        }
+
+        [Fact]
         public async Task TenantUpdateRefreshesInheritedStoreCurrency()
         {
             var cache = new MemoryCache(new MemoryCacheOptions());
