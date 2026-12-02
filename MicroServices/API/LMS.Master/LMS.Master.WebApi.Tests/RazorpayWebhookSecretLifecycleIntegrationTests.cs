@@ -4,6 +4,7 @@ using LMS.Master.BusinessSerive.Services;
 using LMS.Master.DTO;
 using LMS.Master.DTO.Entity;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
@@ -15,6 +16,7 @@ using System.Linq;
 using System.Net;
 using System.Reflection;
 using System.Security.Cryptography;
+using System.Security.Claims;
 using System.Text;
 using System.Text.Json;
 using System.Threading;
@@ -422,7 +424,7 @@ namespace LMS.Master.WebApi.Tests
             return new MasterDbContext(builder.Options);
         }
 
-        public Customerservice CreateService(MasterDbContext context)
+        public Customerservice CreateService(MasterDbContext context, string tenant = null, string store = null)
         {
             var mapperConfig = new MapperConfiguration(cfg =>
             {
@@ -449,12 +451,25 @@ namespace LMS.Master.WebApi.Tests
                 ContentRootPath = AppContext.BaseDirectory
             };
 
+            var httpContext = new DefaultHttpContext();
+            if (!string.IsNullOrWhiteSpace(tenant) && !string.IsNullOrWhiteSpace(store))
+            {
+                httpContext.User = new ClaimsPrincipal(new ClaimsIdentity(new[]
+                {
+                    new Claim("tenantName", tenant),
+                    new Claim("storeCodes", store),
+                    new Claim("storeCode", store)
+                }, "Test"));
+            }
+
             return new Customerservice(
                 mapperConfig.CreateMapper(),
                 context,
                 configuration,
                 NullLogger<Customerservice>.Instance,
-                hostEnvironment);
+                hostEnvironment,
+                new NotificationOutboxService(context),
+                new HttpContextAccessor { HttpContext = httpContext });
         }
 
         private sealed class TestWebHostEnvironment : IWebHostEnvironment

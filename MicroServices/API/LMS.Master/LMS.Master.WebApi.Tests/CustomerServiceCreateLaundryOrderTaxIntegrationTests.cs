@@ -32,7 +32,7 @@ namespace LMS.Master.WebApi.Tests
             await SeedCustomerAsync(context, tenant, store, "CUST-GST", "GST Customer");
             await SeedTaxSettingsAsync(context, tenant, store, "GST", "IN", "INR", enableTax: true, gstPercent: 18m, pricesIncludeTax: false);
 
-            var service = _fixture.CreateService(context);
+            var service = _fixture.CreateService(context, tenant, store);
             var result = await service.CreateLaundryOrder(new LaundryOrderDto
             {
                 TenantName = tenant,
@@ -84,7 +84,7 @@ namespace LMS.Master.WebApi.Tests
             var settings = await SeedTaxSettingsAsync(context, tenant, store, "VAT", "GB", "GBP", enableTax: true, gstPercent: 0m, pricesIncludeTax: false);
             await SeedTaxComponentAsync(context, settings.Id, tenant, store, "VAT", "VAT", 18m, 1, isCompound: false);
 
-            var service = _fixture.CreateService(context);
+            var service = _fixture.CreateService(context, tenant, store);
             var result = await service.CreateLaundryOrder(new LaundryOrderDto
             {
                 TenantName = tenant,
@@ -129,7 +129,7 @@ namespace LMS.Master.WebApi.Tests
             var settings = await SeedTaxSettingsAsync(context, tenant, store, "VAT", "GB", "GBP", enableTax: true, gstPercent: 0m, pricesIncludeTax: true);
             await SeedTaxComponentAsync(context, settings.Id, tenant, store, "VAT", "VAT", 18m, 1, isCompound: false);
 
-            var service = _fixture.CreateService(context);
+            var service = _fixture.CreateService(context, tenant, store);
             var result = await service.CreateLaundryOrder(new LaundryOrderDto
             {
                 TenantName = tenant,
@@ -169,7 +169,7 @@ namespace LMS.Master.WebApi.Tests
             await SeedTaxComponentAsync(context, settings.Id, tenant, store, "BASE", "Base", 10m, 1, isCompound: false);
             await SeedTaxComponentAsync(context, settings.Id, tenant, store, "COMP", "Compound", 10m, 2, isCompound: true);
 
-            var service = _fixture.CreateService(context);
+            var service = _fixture.CreateService(context, tenant, store);
             var result = await service.CreateLaundryOrder(new LaundryOrderDto
             {
                 TenantName = tenant,
@@ -854,6 +854,74 @@ namespace LMS.Master.WebApi.Tests
             Assert.Equal("White", persisted.PrimaryColor);
             Assert.Equal("Striped", persisted.Pattern);
             Assert.Equal("Loose button", persisted.ExistingDefects);
+
+            await using var notificationContext = _fixture.CreateDbContext();
+            var notifications = await notificationContext.NotificationOutbox
+                .Where(x => x.TenantName == tenant && x.StoreCode == store && x.OrderNo == dto.OrderNo)
+                .ToListAsync();
+            var notification = Assert.Single(notifications);
+            Assert.Equal("Inspection", notification.NotificationType);
+            Assert.False(string.IsNullOrWhiteSpace(notification.IdempotencyKey));
+        }
+
+        [Fact]
+        public async Task CreateLaundryOrder_InspectionNotification_IsIdempotent()
+        {
+            EnsureFixtureReady();
+            var (tenant, store) = NewScope();
+            const string custCode = "CUST-INSPECTION-IDEMPOTENT";
+
+            await using var context = _fixture.CreateDbContext();
+            await SeedCustomerAsync(context, tenant, store, custCode, "Idempotent Inspection Customer");
+            await SeedLaundryItemPriceAsync(context, tenant, store, "Dry Clean", "Men", "Shirt", 40m);
+
+            var service = _fixture.CreateService(context, tenant, store);
+            var result = await service.CreateLaundryOrder(new LaundryOrderDto
+            {
+                TenantName = tenant,
+                StoreCode = store,
+                CustCode = custCode,
+                CustomerName = "Idempotent Inspection Customer",
+                ServiceType = "Dry Clean",
+                OrderMode = "pieces",
+                PaymentMode = "Cash",
+                Items = new List<LaundryOrderItemDto>
+                {
+                    new LaundryOrderItemDto
+                    {
+                        ServiceType = "Dry Clean",
+                        Category = "Men",
+                        ItemName = "Shirt",
+                        Quantity = 1,
+                        BrandName = "Arrow"
+                    }
+                }
+            });
+
+            var dto = Assert.IsType<LaundryOrderDto>(result.ResultSet);
+            await using var notificationContext = _fixture.CreateDbContext();
+            var first = await new NotificationOutboxService(notificationContext).CreateOrGetAsync(
+                tenant,
+                store,
+                new NotificationOutboxCreateRequestDto
+                {
+                    OrderNo = dto.OrderNo,
+                    NotificationType = "Inspection",
+                    IdempotencyKey = "different-key-does-not-create-a-second-row"
+                });
+            var second = await new NotificationOutboxService(notificationContext).CreateOrGetAsync(
+                tenant,
+                store,
+                new NotificationOutboxCreateRequestDto
+                {
+                    OrderNo = dto.OrderNo,
+                    NotificationType = "Inspection",
+                    IdempotencyKey = "another-key-does-not-create-a-second-row"
+                });
+
+            Assert.Equal(first.Id, second.Id);
+            Assert.Equal(1, await notificationContext.NotificationOutbox
+                .CountAsync(x => x.TenantName == tenant && x.StoreCode == store && x.OrderNo == dto.OrderNo));
         }
 
         [Fact]
@@ -867,7 +935,7 @@ namespace LMS.Master.WebApi.Tests
             await SeedCustomerAsync(context, tenant, store, custCode, "Three Piece Customer");
             await SeedLaundryItemPriceAsync(context, tenant, store, "Dry Clean", "Women", "Dress", 55m);
 
-            var service = _fixture.CreateService(context);
+            var service = _fixture.CreateService(context, tenant, store);
             var result = await service.CreateLaundryOrder(new LaundryOrderDto
             {
                 TenantName = tenant,
@@ -1038,6 +1106,11 @@ namespace LMS.Master.WebApi.Tests
             Assert.Null(persisted.BrandName);
             Assert.Null(persisted.PrimaryColor);
             Assert.Null(persisted.Pattern);
+
+            await using var notificationContext = _fixture.CreateDbContext();
+            Assert.Empty(await notificationContext.NotificationOutbox
+                .Where(x => x.TenantName == tenant && x.StoreCode == store && x.OrderNo == dto.OrderNo)
+                .ToListAsync());
         }
 
         [Fact]
