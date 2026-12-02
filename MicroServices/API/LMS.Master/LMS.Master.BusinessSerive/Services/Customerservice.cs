@@ -109,16 +109,27 @@ namespace LMS.Master.BusinessSerive.Services
         private readonly IConfiguration _configuration;
         private readonly ILogger<Customerservice> _logger;
         private readonly IWebHostEnvironment _hostEnvironment;
+        private readonly INotificationOutboxService _notificationOutboxService;
+        private readonly IHttpContextAccessor _httpContextAccessor;
         private readonly string _integrationEncryptionKeyMaterial;
         private readonly List<string> _seedFilePaths;
 
-        public Customerservice(IMapper mapper, MasterDbContext masterDbContext, IConfiguration configuration, ILogger<Customerservice> logger, IWebHostEnvironment hostEnvironment)
+        public Customerservice(
+            IMapper mapper,
+            MasterDbContext masterDbContext,
+            IConfiguration configuration,
+            ILogger<Customerservice> logger,
+            IWebHostEnvironment hostEnvironment,
+            INotificationOutboxService notificationOutboxService,
+            IHttpContextAccessor httpContextAccessor)
         {
             _mapper = mapper ?? throw new ArgumentNullException(nameof(mapper));
             _masterDbContext = masterDbContext ?? throw new ArgumentNullException(nameof(masterDbContext));
             _configuration = configuration;
             _logger = logger;
             _hostEnvironment = hostEnvironment;
+            _notificationOutboxService = notificationOutboxService ?? throw new ArgumentNullException(nameof(notificationOutboxService));
+            _httpContextAccessor = httpContextAccessor ?? throw new ArgumentNullException(nameof(httpContextAccessor));
             var encryptionKey = configuration?["IntegrationSettings:EncryptionKey"];
             if (string.IsNullOrWhiteSpace(encryptionKey))
             {
@@ -3909,6 +3920,32 @@ namespace LMS.Master.BusinessSerive.Services
                 await tx.CommitAsync();
             }
 
+            if (persistedItems.Any(HasAnyGarmentDetails)
+                && TryResolveAuthenticatedOrderScope(orderEntity.TenantName, orderEntity.StoreCode, out var notificationTenant, out var notificationStore))
+            {
+                try
+                {
+                    const string notificationType = "Inspection";
+                    await _notificationOutboxService.CreateOrGetAsync(
+                        notificationTenant,
+                        notificationStore,
+                        new NotificationOutboxCreateRequestDto
+                        {
+                            OrderNo = orderEntity.OrderNo,
+                            NotificationType = notificationType,
+                            IdempotencyKey = BuildInspectionNotificationIdempotencyKey(
+                                notificationTenant,
+                                notificationStore,
+                                orderEntity.OrderNo,
+                                notificationType)
+                        });
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogError(ex, "Unable to create garment inspection notification for order {OrderNo}.", orderEntity.OrderNo);
+                }
+            }
+
             return ActionSet.ActionReturnType(HttpStatusCode.OK, new LaundryOrderDto
             {
                 TenantName = orderEntity.TenantName,
@@ -6178,6 +6215,68 @@ SELECT
                 || !string.IsNullOrWhiteSpace(detail.ExistingDefects)
                 || !string.IsNullOrWhiteSpace(detail.DefectRemarks)
                 || !string.IsNullOrWhiteSpace(detail.SpecialInstructions);
+        }
+
+        private static bool HasAnyGarmentDetails(LaundryOrderItemDto item)
+        {
+            return item != null
+                && (!string.IsNullOrWhiteSpace(item.BrandName)
+                    || !string.IsNullOrWhiteSpace(item.PrimaryColor)
+                    || !string.IsNullOrWhiteSpace(item.SecondaryColor)
+                    || !string.IsNullOrWhiteSpace(item.Pattern)
+                    || !string.IsNullOrWhiteSpace(item.ExistingDefects)
+                    || !string.IsNullOrWhiteSpace(item.DefectRemarks)
+                    || !string.IsNullOrWhiteSpace(item.SpecialInstructions));
+        }
+
+        private bool TryResolveAuthenticatedOrderScope(
+            string requestedTenant,
+            string requestedStore,
+            out string resolvedTenant,
+            out string resolvedStore)
+        {
+            resolvedTenant = _httpContextAccessor.HttpContext?.User?.FindFirst("tenantName")?.Value?.Trim();
+            if (string.IsNullOrWhiteSpace(resolvedTenant))
+            {
+                resolvedTenant = _httpContextAccessor.HttpContext?.User?.FindFirst("email")?.Value?.Trim();
+            }
+
+            if (string.IsNullOrWhiteSpace(resolvedTenant))
+            {
+                resolvedTenant = _httpContextAccessor.HttpContext?.User?.FindFirst(ClaimTypes.Email)?.Value?.Trim();
+            }
+
+            var user = _httpContextAccessor.HttpContext?.User;
+            var claimStore = user?.FindFirst("storeCode")?.Value?.Trim();
+            var allowedStores = (user?.FindFirst("storeCodes")?.Value ?? string.Empty)
+                .Split(',', StringSplitOptions.RemoveEmptyEntries)
+                .Select(x => x.Trim())
+                .Where(x => !string.IsNullOrWhiteSpace(x))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList();
+            var headerStore = _httpContextAccessor.HttpContext?.Request.Headers["X-StoreCode"].ToString()?.Trim();
+            resolvedStore = !string.IsNullOrWhiteSpace(headerStore)
+                ? headerStore
+                : !string.IsNullOrWhiteSpace(claimStore)
+                    ? claimStore
+                    : allowedStores.Count == 1 ? allowedStores[0] : null;
+
+            return user?.Identity?.IsAuthenticated == true
+                && !string.IsNullOrWhiteSpace(resolvedTenant)
+                && !string.IsNullOrWhiteSpace(resolvedStore)
+                && allowedStores.Contains(resolvedStore, StringComparer.OrdinalIgnoreCase)
+                && string.Equals(requestedTenant?.Trim(), resolvedTenant, StringComparison.OrdinalIgnoreCase)
+                && string.Equals(requestedStore?.Trim(), resolvedStore, StringComparison.OrdinalIgnoreCase);
+        }
+
+        private static string BuildInspectionNotificationIdempotencyKey(
+            string tenant,
+            string store,
+            string orderNo,
+            string notificationType)
+        {
+            var canonical = string.Join("|", tenant.Length, tenant, store.Length, store, orderNo.Length, orderNo, notificationType.Length, notificationType);
+            return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(canonical)));
         }
 
         private static LaundryGarmentPieceDetailDto ResolvePieceDetailForPersistence(LaundryOrderItemDto item, int pieceNo, int quantity)

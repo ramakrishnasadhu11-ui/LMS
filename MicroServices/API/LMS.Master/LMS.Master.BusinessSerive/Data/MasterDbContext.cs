@@ -218,6 +218,8 @@ namespace LMS.Master.BusinessSerive.Data
                 entity.Property(x => x.InvoiceNo).HasMaxLength(32);
                 entity.Property(x => x.Status).HasMaxLength(64);
                 entity.Property(x => x.AdvanceUsed).HasColumnType("decimal(18,2)");
+                entity.Property(x => x.PaidNow).HasPrecision(18, 2);
+                entity.Property(x => x.PendingAmount).HasPrecision(18, 2);
                 entity.Property(x => x.NetPayable).HasColumnType("decimal(18,2)");
 
                 entity.HasIndex(x => x.OrderNo).IsUnique();
