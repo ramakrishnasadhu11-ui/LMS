@@ -902,8 +902,31 @@ namespace LMS.Master.WebApi.Controllers
                 return BadRequest("Invalid data for this operation.");
             }
 
+            if (!TryResolveAuthenticatedTenantStoreScope(out var resolvedTenantName, out var resolvedStoreCode, out var validationError))
+            {
+                return BadRequest(validationError);
+            }
+
+            orderDto.TenantName = resolvedTenantName;
+            orderDto.StoreCode = resolvedStoreCode;
+
             var orderResult = await _customer.CreateLaundryOrder(orderDto);
             return StatusCode((int)orderResult.StatusCode, orderResult.ResultSet);
+        }
+
+        [HttpGet(nameof(GetStoreOrderMetrics))]
+        [ProducesResponseType(StatusCodes.Status200OK, Type = typeof(Result<StoreOrderMetricsDto>))]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError, Type = typeof(Result<object>))]
+        [ProducesResponseType(StatusCodes.Status400BadRequest, Type = typeof(Result<object>))]
+        public async Task<ActionResult> GetStoreOrderMetrics(string tenantName, string storeCode, DateTime? todayStartUtc = null, DateTime? tomorrowStartUtc = null)
+        {
+            if (!TryResolveStrictPricingScope(tenantName, storeCode, out var scopedTenantName, out var scopedStoreCode, out var scopeValidationError))
+            {
+                return BadRequest(scopeValidationError);
+            }
+
+            var metricsResult = await _customer.GetStoreOrderMetrics(scopedTenantName, scopedStoreCode, todayStartUtc, tomorrowStartUtc);
+            return StatusCode((int)metricsResult.StatusCode, metricsResult.ResultSet);
         }
 
         [HttpGet(nameof(GetLaundryOrders))]
@@ -912,7 +935,12 @@ namespace LMS.Master.WebApi.Controllers
         [ProducesResponseType(StatusCodes.Status400BadRequest, Type = typeof(Result<object>))]
         public async Task<ActionResult> GetLaundryOrders(string tenantName, string storeCode, string custCode)
         {
-            var orderResult = await _customer.GetLaundryOrders(tenantName, storeCode, custCode);
+            if (!TryResolveStrictPricingScope(tenantName, storeCode, out var scopedTenantName, out var scopedStoreCode, out var scopeValidationError, allowSuperAdmin: true))
+            {
+                return BadRequest(scopeValidationError);
+            }
+
+            var orderResult = await _customer.GetLaundryOrders(scopedTenantName, scopedStoreCode, custCode);
             return StatusCode((int)orderResult.StatusCode, orderResult.ResultSet);
         }
 
@@ -922,7 +950,12 @@ namespace LMS.Master.WebApi.Controllers
         [ProducesResponseType(StatusCodes.Status400BadRequest, Type = typeof(Result<object>))]
         public async Task<ActionResult> GetStoreLaundryOrders(string tenantName, string storeCode, string status = null, string searchText = null)
         {
-            var orderResult = await _customer.GetStoreLaundryOrders(tenantName, storeCode, status, searchText);
+            if (!TryResolveStrictPricingScope(tenantName, storeCode, out var scopedTenantName, out var scopedStoreCode, out var scopeValidationError, allowSuperAdmin: true))
+            {
+                return BadRequest(scopeValidationError);
+            }
+
+            var orderResult = await _customer.GetStoreLaundryOrders(scopedTenantName, scopedStoreCode, status, searchText);
             return StatusCode((int)orderResult.StatusCode, orderResult.ResultSet);
         }
 
@@ -1109,10 +1142,22 @@ namespace LMS.Master.WebApi.Controllers
             return true;
         }
 
-        private bool TryResolveStrictPricingScope(string requestedTenantName, string requestedStoreCode, out string resolvedTenantName, out string resolvedStoreCode, out string validationError)
+        private bool TryResolveStrictPricingScope(string requestedTenantName, string requestedStoreCode, out string resolvedTenantName, out string resolvedStoreCode, out string validationError, bool allowSuperAdmin = false)
         {
             resolvedTenantName = requestedTenantName?.Trim();
             resolvedStoreCode = requestedStoreCode?.Trim();
+
+            if (string.IsNullOrWhiteSpace(resolvedTenantName) || string.IsNullOrWhiteSpace(resolvedStoreCode))
+            {
+                validationError = "Tenant and store are required.";
+                return false;
+            }
+
+            if (allowSuperAdmin && User?.IsInRole("SuperAdmin") == true)
+            {
+                validationError = null;
+                return true;
+            }
 
             var claimTenant = User?.FindFirst("tenantName")?.Value?.Trim();
             if (string.IsNullOrWhiteSpace(claimTenant))

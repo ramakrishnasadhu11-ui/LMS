@@ -90,35 +90,6 @@
         color: #475467;
     }
 
-    .wf-owner-strip {
-        display: grid;
-        grid-template-columns: repeat(4, minmax(160px, 1fr));
-        gap: 10px;
-        margin-bottom: 12px;
-    }
-
-    .wf-owner-card {
-        border: 1px solid var(--els-border);
-        border-radius: 8px;
-        padding: 10px;
-        background: var(--els-background);
-    }
-
-    .wf-owner-label {
-        font-size: 11px;
-        color: #64748b;
-        margin-bottom: 3px;
-    }
-
-    .wf-owner-value {
-        font-size: 17px;
-        font-weight: 700;
-        color: var(--els-text);
-    }
-
-    .wf-owner-value.alert { color: #b63838; }
-    .wf-owner-value.success { color: #2f8f46; }
-
     .wf-toolbar {
         display: flex;
         flex-wrap: wrap;
@@ -336,25 +307,13 @@
             Store Order Workflow
         </div>
         <div class="wf-body">
-            <div class="wf-meta">
-                <b>Tenant:</b> @tenantName &nbsp; | &nbsp; <b>Store:</b> @storeCode
+            <div class="wf-meta" aria-label="Current store context">
+                <b>Store context:</b> @tenantName &nbsp; | &nbsp; <b>Store code:</b> @storeCode
             </div>
 
             <div id="wfCounters" class="wf-counters"></div>
 
             <div id="wfPriorityStrip" class="wf-priority-strip">
-                <div class="wf-priority-card alert">
-                    <div class="wf-priority-label">Ready to deliver</div>
-                    <div id="wfPriorityReady" class="wf-priority-value">0</div>
-                </div>
-                <div class="wf-priority-card warn">
-                    <div class="wf-priority-label">Need processing</div>
-                    <div id="wfPriorityOpen" class="wf-priority-value">0</div>
-                </div>
-                <div class="wf-priority-card alert">
-                    <div class="wf-priority-label">Pending payment</div>
-                    <div id="wfPriorityPayment" class="wf-priority-value">0</div>
-                </div>
                 <div class="wf-priority-card success">
                     <div class="wf-priority-label">Older than 24h</div>
                     <div id="wfPriorityStale" class="wf-priority-value">0</div>
@@ -362,25 +321,6 @@
             </div>
 
             <div id="wfPriorityInsight" class="wf-priority-insight">Focus now: Review ready and overdue orders first.</div>
-
-            <div id="wfOwnerStrip" class="wf-owner-strip">
-                <div class="wf-owner-card">
-                    <div class="wf-owner-label">Gross Revenue (View)</div>
-                    <div id="wfOwnerGross" class="wf-owner-value">₹0.00</div>
-                </div>
-                <div class="wf-owner-card">
-                    <div class="wf-owner-label">Collected (View)</div>
-                    <div id="wfOwnerCollected" class="wf-owner-value success">₹0.00</div>
-                </div>
-                <div class="wf-owner-card">
-                    <div class="wf-owner-label">Pending Collection</div>
-                    <div id="wfOwnerPending" class="wf-owner-value alert">₹0.00</div>
-                </div>
-                <div class="wf-owner-card">
-                    <div class="wf-owner-label">SLA Health (&lt; 24h)</div>
-                    <div id="wfOwnerSla" class="wf-owner-value">100%</div>
-                </div>
-            </div>
 
             <div id="wfToolbar" class="wf-toolbar">
                 <button type="button" class="wf-tool-btn active" data-focus="all">All</button>
@@ -484,11 +424,11 @@
         c = c || {};
         function n(x) { x = Number(x); return isNaN(x) ? 0 : x; }
         box.innerHTML =
-            "<div class='wf-counter-card'><div class='wf-counter-label'>Total</div><div class='wf-counter-value'>" + n(c.total) + "</div></div>" +
             "<div class='wf-counter-card'><div class='wf-counter-label'>Received</div><div class='wf-counter-value'>" + n(c.received) + "</div></div>" +
             "<div class='wf-counter-card'><div class='wf-counter-label'>Processing</div><div class='wf-counter-value'>" + n(c.processing) + "</div></div>" +
             "<div class='wf-counter-card'><div class='wf-counter-label'>Ready</div><div class='wf-counter-value'>" + n(c.ready) + "</div></div>" +
-            "<div class='wf-counter-card'><div class='wf-counter-label'>Completed</div><div class='wf-counter-value'>" + n(c.delivered) + "</div></div>";
+            "<div class='wf-counter-card'><div class='wf-counter-label'>Delivered</div><div class='wf-counter-value'>" + n(c.delivered) + "</div></div>" +
+            "<div class='wf-counter-card'><div class='wf-counter-label'>Pending Payment</div><div class='wf-counter-value'>" + n(c.pendingPayment) + "</div></div>";
     }
     function wfReq(url, method, body, ok, fail) {
         var antiForgeryInput = document.querySelector('input[name="__RequestVerificationToken"]');
@@ -833,35 +773,6 @@
             return true;
         });
     }
-    function wfUpdateOwnerSummary(orders, priorityStats) {
-        orders = orders || [];
-        priorityStats = priorityStats || {};
-
-        var totalAmount = 0;
-        var totalPending = 0;
-        var activeOrders = 0;
-        for (var i = 0; i < orders.length; i++) {
-            var o = orders[i] || {};
-            var status = String((o.Status || o.status) || "").toLowerCase();
-            var amounts = wfResolveOrderAmounts(o);
-            var amount = amounts.totalAmount;
-            var pending = amounts.pendingAmount;
-            totalAmount += amount;
-            totalPending += pending;
-            if (status !== "delivered" && status !== "cancelled") {
-                activeOrders += 1;
-            }
-        }
-
-        var collected = Math.max(totalAmount - totalPending, 0);
-        var stale = wfNum(priorityStats.stale);
-        var slaHealth = activeOrders > 0 ? Math.max(0, ((activeOrders - stale) / activeOrders) * 100) : 100;
-
-        wfSetText("wfOwnerGross", wfFormatAmount(totalAmount));
-        wfSetText("wfOwnerCollected", wfFormatAmount(collected));
-        wfSetText("wfOwnerPending", wfFormatAmount(totalPending));
-        wfSetText("wfOwnerSla", slaHealth.toFixed(0) + "%");
-    }
     function wfBindToolbarActions() {
         var btns = document.querySelectorAll("#wfToolbar .wf-tool-btn[data-focus]");
         for (var i = 0; i < btns.length; i++) {
@@ -1172,7 +1083,7 @@
                 return;
             }
             var orders = data.orders || [];
-            var c = { total: orders.length, received: 0, processing: 0, ready: 0, delivered: 0 };
+            var c = { received: 0, processing: 0, ready: 0, delivered: 0, pendingPayment: 0 };
             var p = { ready: 0, open: 0, payment: 0, stale: 0 };
             var i;
             for (i = 0; i < orders.length; i++) {
@@ -1187,18 +1098,19 @@
 
                 if (s === "ready" || s === "ready for delivery") p.ready++;
                 if (s === "received" || s === "processing" || s === "in process") p.open++;
-                if (pendingAmount > 0) p.payment++;
+                if (pendingAmount > 0) {
+                    p.payment++;
+                    c.pendingPayment++;
+                }
                 if (ageHours >= 24 && s !== "delivered" && s !== "cancelled") p.stale++;
             }
             wfCounters(c);
             wfUpdatePriorityStrip(p);
-            wfUpdateOwnerSummary(orders, p);
             wfSyncToolbarState();
             wfRenderRows(wfFilterByFocus(orders));
         }, function (m) {
             wfCounters({});
             wfUpdatePriorityStrip({});
-            wfUpdateOwnerSummary([], {});
             wfState("Unable to load workflow orders. " + (m || ""));
         });
     }

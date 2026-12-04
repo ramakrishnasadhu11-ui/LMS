@@ -6325,176 +6325,71 @@ namespace LMSWebUI.Controllers
                 });
             }
 
+            return await GetLiveCounterDashboardStatsFromStoreAggregationAsync(tenantName, storeCode);
+        }
+
+        private async Task<JsonResult> GetLiveCounterDashboardStatsFromStoreAggregationAsync(string tenantName, string storeCode)
+        {
             try
             {
-                var customersResponse = await _clientApi.SendRequestAsync<CustomerIOResponse>("/GetCustomers", BuildScopedParameters(("eMail", string.Empty)), RestSharp.Method.GET);
-
-                var customerNames = (customersResponse?.CustomerNames ?? new List<string>())
-                    .Where(x => !string.IsNullOrWhiteSpace(x))
-                    .Distinct(StringComparer.OrdinalIgnoreCase)
-                    .ToList();
-
-                var todayOrders = 0;
-                var pendingPaymentCount = 0;
-                decimal pendingPaymentAmount = 0;
-                decimal advanceUsedToday = 0;
-                decimal amountCollectedToday = 0;
-                decimal cashCollectedToday = 0;
-                decimal upiCollectedToday = 0;
-                decimal cardCollectedToday = 0;
-                var customersWithOrders = 0;
-                var readyForDeliveryCount = 0;
-                var pendingDeliveryCount = 0;
-                var pendingProcessingCount = 0;
-                var paymentSummaryAvailable = customersResponse != null
-                    && (string.IsNullOrWhiteSpace(customersResponse.StatusCode)
-                        || string.Equals(customersResponse.StatusCode, "200", StringComparison.OrdinalIgnoreCase));
-                var countedOrderKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-                var countedPaymentKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-
-                var today = DateTime.UtcNow.Date;
-
-                foreach (var customerName in customerNames)
+                var timeZoneId = TimeZoneInfo.Utc.Id;
+                var profile = await _loginApi.SendRequestAsync<LoginIoResponse>("/TenantprofileDetails", new Dictionary<string, string>
                 {
-                    var customer = await _clientApi.SendRequestAsync<CustomerIOResponse>("/GetCustomerByName", BuildScopedParameters(("customerName", customerName.Trim())), RestSharp.Method.GET);
+                    { "eMail", tenantName }
+                }, Method.GET);
 
-                    if (customer == null || customer.StatusCode != "200" || string.IsNullOrWhiteSpace(customer.CustCode))
+                if (!string.IsNullOrWhiteSpace(profile?.TimeZoneIana))
+                {
+                    try
                     {
-                        continue;
+                        _ = TimeZoneInfo.FindSystemTimeZoneById(profile.TimeZoneIana.Trim());
+                        timeZoneId = profile.TimeZoneIana.Trim();
                     }
-
-                    var orderResponse = await _clientApi.SendRequestAsync<LaundryOrderResponseDto>("/GetLaundryOrders", new Dictionary<string, string>
+                    catch
                     {
-                        { "tenantName", tenantName },
-                        { "storeCode", storeCode },
-                        { "custCode", customer.CustCode }
-                    }, Method.GET);
-
-                    var orders = orderResponse?.Orders ?? new List<LaundryOrderDto>();
-                    if (orders.Count > 0)
-                    {
-                        customersWithOrders++;
-                    }
-
-                    foreach (var order in orders)
-                    {
-                        if (!IsDashboardOrderInScope(order, tenantName, storeCode) || order.IsDeleted)
-                        {
-                            continue;
-                        }
-
-                        var orderKey = BuildDashboardOrderAggregationKey(order);
-                        var isUniqueOrder = countedOrderKeys.Add(orderKey);
-
-                        if (isUniqueOrder)
-                        {
-                            var normalizedStatus = NormalizeDashboardOrderStatus(order?.Status);
-                            if (string.Equals(normalizedStatus, "ready", StringComparison.Ordinal))
-                            {
-                                readyForDeliveryCount++;
-                            }
-
-                            if (string.Equals(normalizedStatus, "received", StringComparison.Ordinal)
-                                || string.Equals(normalizedStatus, "processing", StringComparison.Ordinal)
-                                || string.Equals(normalizedStatus, "in process", StringComparison.Ordinal))
-                            {
-                                pendingProcessingCount++;
-                            }
-                        }
-
-                        var orderDate = order.CreatedDate.Kind == DateTimeKind.Unspecified
-                            ? DateTime.SpecifyKind(order.CreatedDate, DateTimeKind.Utc)
-                            : order.CreatedDate.ToUniversalTime();
-
-                        if (orderDate.Date == today && isUniqueOrder)
-                        {
-                            todayOrders++;
-
-                            if (order.AdvanceUsed > 0)
-                            {
-                                advanceUsedToday += order.AdvanceUsed;
-                            }
-                        }
-
-                        if (orderDate.Date == today)
-                        {
-                            if (order.PaidNow > 0)
-                            {
-                                var paymentAggregationKey = BuildDashboardPaymentAggregationKey(order);
-                                var shouldAggregatePayment = string.IsNullOrWhiteSpace(paymentAggregationKey)
-                                    ? isUniqueOrder
-                                    : countedPaymentKeys.Add(paymentAggregationKey);
-
-                                if (shouldAggregatePayment)
-                                {
-                                    amountCollectedToday += order.PaidNow;
-
-                                    var normalizedPaymentMode = NormalizeDashboardPaymentMode(order.PaymentMode);
-                                    if (string.Equals(normalizedPaymentMode, "cash", StringComparison.Ordinal))
-                                    {
-                                        cashCollectedToday += order.PaidNow;
-                                    }
-                                    else if (string.Equals(normalizedPaymentMode, "upi", StringComparison.Ordinal))
-                                    {
-                                        upiCollectedToday += order.PaidNow;
-                                    }
-                                    else if (string.Equals(normalizedPaymentMode, "card", StringComparison.Ordinal))
-                                    {
-                                        cardCollectedToday += order.PaidNow;
-                                    }
-                                }
-                            }
-                        }
-
-                        if (isUniqueOrder && order.NetPayable > 0)
-                        {
-                            pendingPaymentCount++;
-                            pendingPaymentAmount += order.NetPayable;
-                        }
+                        timeZoneId = TimeZoneInfo.Utc.Id;
                     }
                 }
 
-                var deliveryStatus = await _clientApi.SendRequestAsync<LaundryDeliveryStatusResponseDto>("/GetLaundryDeliveryStatus", new Dictionary<string, string>
+                var storeTimeZone = TimeZoneInfo.FindSystemTimeZoneById(timeZoneId);
+                var storeNow = TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, storeTimeZone);
+                var storeTodayStart = new DateTime(storeNow.Year, storeNow.Month, storeNow.Day, 0, 0, 0, DateTimeKind.Unspecified);
+                var todayStartUtc = TimeZoneInfo.ConvertTimeToUtc(storeTodayStart, storeTimeZone);
+                var tomorrowStartUtc = TimeZoneInfo.ConvertTimeToUtc(storeTodayStart.AddDays(1), storeTimeZone);
+
+                var metrics = await _clientApi.SendRequestAsync<StoreOrderMetricsDto>("/GetStoreOrderMetrics", new Dictionary<string, string>
                 {
                     { "tenantName", tenantName },
-                    { "storeCode", storeCode }
+                    { "storeCode", storeCode },
+                    { "todayStartUtc", todayStartUtc.ToString("O", CultureInfo.InvariantCulture) },
+                    { "tomorrowStartUtc", tomorrowStartUtc.ToString("O", CultureInfo.InvariantCulture) }
                 }, Method.GET);
 
-                if (deliveryStatus != null && deliveryStatus.StatusCode == "200")
+                if (metrics == null)
                 {
-                    pendingDeliveryCount = deliveryStatus.PendingDeliveryCount;
+                    return Json(new { success = false, message = "Unable to load live counter dashboard metrics." });
                 }
 
                 return Json(new
                 {
                     success = true,
                     message = string.Empty,
-                    todayOrders,
-                    pendingPaymentCount,
-                    pendingPaymentAmount = Math.Round(pendingPaymentAmount, 2, MidpointRounding.AwayFromZero),
-                    pendingProcessingCount,
-                    walkinsToday = todayOrders,
-                    advanceUsedToday = Math.Round(advanceUsedToday, 2, MidpointRounding.AwayFromZero),
-                    amountCollectedToday = paymentSummaryAvailable
-                        ? Math.Round(amountCollectedToday, 2, MidpointRounding.AwayFromZero)
-                        : (decimal?)null,
-                    cashCollectedToday = paymentSummaryAvailable
-                        ? Math.Round(cashCollectedToday, 2, MidpointRounding.AwayFromZero)
-                        : (decimal?)null,
-                    upiCollectedToday = paymentSummaryAvailable
-                        ? Math.Round(upiCollectedToday, 2, MidpointRounding.AwayFromZero)
-                        : (decimal?)null,
-                    cardCollectedToday = paymentSummaryAvailable
-                        ? Math.Round(cardCollectedToday, 2, MidpointRounding.AwayFromZero)
-                        : (decimal?)null,
+                    todayOrders = metrics.TodaysOrders,
+                    pendingPaymentCount = metrics.PendingPaymentCount,
+                    pendingPaymentAmount = Math.Round(metrics.PendingPaymentAmount, 2, MidpointRounding.AwayFromZero),
+                    pendingProcessingCount = metrics.ReceivedOrders + metrics.ProcessingOrders,
+                    walkinsToday = metrics.TodaysOrders,
+                    advanceUsedToday = Math.Round(metrics.AdvanceUsedToday, 2, MidpointRounding.AwayFromZero),
+                    amountCollectedToday = Math.Round(metrics.AmountCollectedToday, 2, MidpointRounding.AwayFromZero),
+                    cashCollectedToday = Math.Round(metrics.CashCollectedToday, 2, MidpointRounding.AwayFromZero),
+                    upiCollectedToday = Math.Round(metrics.UpiCollectedToday, 2, MidpointRounding.AwayFromZero),
+                    cardCollectedToday = Math.Round(metrics.CardCollectedToday, 2, MidpointRounding.AwayFromZero),
                     cashInHand = (decimal?)null,
-                    paymentSummaryAvailable,
-                    paymentSummaryReason = paymentSummaryAvailable
-                        ? string.Empty
-                        : "Payment transactions are unavailable for this store right now.",
-                    customersWithOrders,
-                    readyForDeliveryCount,
-                    pendingDeliveryCount,
+                    paymentSummaryAvailable = true,
+                    paymentSummaryReason = string.Empty,
+                    customersWithOrders = 0,
+                    readyForDeliveryCount = metrics.ReadyOrders,
+                    pendingDeliveryCount = metrics.ReadyOrders,
                     readyPendingReason = string.Empty
                 });
             }
@@ -9516,9 +9411,26 @@ namespace LMSWebUI.Controllers
                     var tag = E(item?.TagNo);
                     var qty = item?.Quantity > 0 ? item.Quantity : 1;
                     var lineTotal = (item?.UnitPrice ?? 0) * qty;
+                    var garmentDetails = new StringBuilder();
+
+                    void AppendGarmentDetail(string label, string value)
+                    {
+                        if (!string.IsNullOrWhiteSpace(value))
+                        {
+                            garmentDetails.Append($"<div><strong>{label}:</strong> {E(value)}</div>");
+                        }
+                    }
+
+                    AppendGarmentDetail("Brand", item?.BrandName);
+                    AppendGarmentDetail("Primary Color", item?.PrimaryColor);
+                    AppendGarmentDetail("Secondary Color", item?.SecondaryColor);
+                    AppendGarmentDetail("Pattern", item?.Pattern);
+                    AppendGarmentDetail("Defects", item?.ExistingDefects);
+                    AppendGarmentDetail("Defect Remarks", item?.DefectRemarks);
+                    AppendGarmentDetail("Special Instructions", item?.SpecialInstructions);
 
                     rows.Append("<tr>")
-                        .Append($"<td style='padding:8px;border-bottom:1px solid #e5e7eb;'>{itemName} {(string.IsNullOrWhiteSpace(tag) ? string.Empty : "&middot; " + tag)}</td>")
+                        .Append($"<td style='padding:8px;border-bottom:1px solid #e5e7eb;'>{itemName} {(string.IsNullOrWhiteSpace(tag) ? string.Empty : "&middot; " + tag)}{(garmentDetails.Length == 0 ? string.Empty : $"<div style='margin-top:4px;font-size:12px;color:#6b7280;'>{garmentDetails}</div>")}</td>")
                         .Append($"<td style='padding:8px;border-bottom:1px solid #e5e7eb;text-align:center;'>{qty}</td>")
                         .Append($"<td style='padding:8px;border-bottom:1px solid #e5e7eb;text-align:right;'>{F(lineTotal)}</td>")
                         .Append("</tr>");
@@ -10228,6 +10140,18 @@ namespace LMSWebUI.Controllers
                 return RedirectToAction("Login", "Login");
             }
 
+            var scopeValidation = await ValidateCurrentStoreAccessAsync(tenantName, storeCode);
+            if (!scopeValidation.IsValid)
+            {
+                TempData["UserMessage"] = JsonConvert.SerializeObject(new MessageDto
+                {
+                    CssClassName = "alert alert-danger",
+                    Title = "Failed.",
+                    DisplayMessage = scopeValidation.Message
+                });
+                return RedirectToAction("Index", "Dashboard");
+            }
+
             if (!CanManageStoreOrderWorkflow())
             {
                 TempData["UserMessage"] = JsonConvert.SerializeObject(new MessageDto
@@ -10270,6 +10194,17 @@ namespace LMSWebUI.Controllers
                 {
                     success = false,
                     message = "Session expired. Please log in again.",
+                    orders = new List<LaundryOrderDto>()
+                });
+            }
+
+            var scopeValidation = await ValidateCurrentStoreAccessAsync(tenantName, storeCode);
+            if (!scopeValidation.IsValid)
+            {
+                return Json(new
+                {
+                    success = false,
+                    message = scopeValidation.Message,
                     orders = new List<LaundryOrderDto>()
                 });
             }

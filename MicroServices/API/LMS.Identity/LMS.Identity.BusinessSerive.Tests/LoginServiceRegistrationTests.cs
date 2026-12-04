@@ -148,6 +148,66 @@ namespace LMS.Identity.BusinessSerive.Tests
         }
 
         [Fact]
+        public async Task NewStoreConfiguration_Update_PreservesExistingNotificationEmailsForMatchingStore()
+        {
+            var tenant = new TenantEntity
+            {
+                TenantId = Guid.NewGuid().ToString(),
+                Email = "qrq@example.com",
+                TenantName = "QrqTenant",
+                NoOfStores = 1,
+                CreatedDate = DateTime.UtcNow,
+                ModifiedDate = DateTime.UtcNow
+            };
+            _context.Tenants.Add(tenant);
+            _context.StoreConfigurations.AddRange(
+                new StoreConfigurationEntity
+                {
+                    TenantId = tenant.TenantId,
+                    StoreCode = string.Empty,
+                    ConfigurationJson = JObject.FromObject(new { StoreCode = "", StoreAdminEmail = "tenant-admin@example.com" }).ToString(),
+                    CreatedDate = DateTime.UtcNow,
+                    ModifiedDate = DateTime.UtcNow
+                },
+                new StoreConfigurationEntity
+                {
+                    TenantId = tenant.TenantId,
+                    StoreCode = "QRQ",
+                    ConfigurationJson = JObject.FromObject(new
+                    {
+                        StoreCode = "QRQ",
+                        StoreAdminEmail = "qrq-admin@example.com",
+                        StoreManagerEmail = "qrq-manager@example.com",
+                        ProcessingTeamEmail = "qrq-processing@example.com"
+                    }).ToString(),
+                    CreatedDate = DateTime.UtcNow,
+                    ModifiedDate = DateTime.UtcNow
+                });
+            await _context.SaveChangesAsync();
+
+            var result = await _service.NewStoreConfiguration(new NewStoreConfigurationDto
+            {
+                TenantEmail = tenant.Email,
+                StoreCode = "QRQ",
+                ConfigurationJson = JObject.FromObject(new { StoreCode = "QRQ", StoreName = "Updated QRQ" }).ToString(),
+                UpdatedBy = tenant.Email
+            });
+
+            var io = result.ResultSet as dynamic;
+            Assert.Equal("200", (string)io.StatusCode);
+
+            var tenantConfig = await _context.StoreConfigurations.SingleAsync(x => x.TenantId == tenant.TenantId && x.StoreCode == string.Empty);
+            var storeConfig = await _context.StoreConfigurations.SingleAsync(x => x.TenantId == tenant.TenantId && x.StoreCode == "QRQ");
+            var json = JObject.Parse(storeConfig.ConfigurationJson);
+
+            Assert.Equal("tenant-admin@example.com", JObject.Parse(tenantConfig.ConfigurationJson)["StoreAdminEmail"]?.ToString());
+            Assert.Equal("Updated QRQ", json["StoreName"]?.ToString());
+            Assert.Equal("qrq-admin@example.com", json["StoreAdminEmail"]?.ToString());
+            Assert.Equal("qrq-manager@example.com", json["StoreManagerEmail"]?.ToString());
+            Assert.Equal("qrq-processing@example.com", json["ProcessingTeamEmail"]?.ToString());
+        }
+
+        [Fact]
         public async Task India_BlankCurrency_Persists_INR()
         {
             var dto = new TenantDto { Email = "india@example.com", TenantName = "IndiaTenant", NoOfStores = 1, Country = "India" };

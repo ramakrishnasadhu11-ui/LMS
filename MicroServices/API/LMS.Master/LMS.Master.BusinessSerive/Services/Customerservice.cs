@@ -23,6 +23,7 @@ using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Net.Mail;
 using System.Net.Sockets;
+using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -221,6 +222,65 @@ namespace LMS.Master.BusinessSerive.Services
                 StatusCode = "200",
                 CustomerNames = customerNames
             });
+        }
+
+        public async Task<ActionReturnType> GetStoreOrderMetrics(string tenantName, string storeCode, DateTime? todayStartUtc = null, DateTime? tomorrowStartUtc = null)
+        {
+            await EnsureLaundryOrdersTableExistsAsync();
+
+            if (string.IsNullOrWhiteSpace(tenantName) || string.IsNullOrWhiteSpace(storeCode))
+            {
+                return ActionSet.ActionReturnType(HttpStatusCode.BadRequest, new CustomerIOResponse
+                {
+                    StatusCode = "400",
+                    Message = "Invalid workflow order metrics request."
+                });
+            }
+
+            tenantName = tenantName.Trim();
+            storeCode = storeCode.Trim();
+            var query = _masterDbContext.LaundryOrders
+                .AsNoTracking()
+                .Where(x => x.TenantName == tenantName && x.StoreCode == storeCode);
+
+            var activeOrders = query.Where(x => x.Status != "Cancelled"
+                && x.Status != "Canceled"
+                && x.Status != "Deleted"
+                && x.Status != "Completed");
+
+            var metrics = new StoreOrderMetricsDto
+            {
+                TotalOrders = await activeOrders.CountAsync(),
+                ReceivedOrders = await activeOrders.CountAsync(x => x.Status == "Received"),
+                ProcessingOrders = await activeOrders.CountAsync(x => x.Status == "Processing" || x.Status == "In Process"),
+                ReadyOrders = await activeOrders.CountAsync(x => x.Status == "Ready" || x.Status == "Ready for Delivery"),
+                DeliveredOrders = await query.CountAsync(x => x.Status == "Delivered")
+            };
+
+            var pendingOrders = activeOrders.Where(x => x.NetPayable > 0);
+            metrics.PendingPaymentCount = await pendingOrders.CountAsync();
+            metrics.PendingPaymentAmount = await pendingOrders.SumAsync(x => (decimal?)x.NetPayable) ?? 0m;
+
+            if (todayStartUtc.HasValue && tomorrowStartUtc.HasValue)
+            {
+                var start = todayStartUtc.Value.ToUniversalTime();
+                var end = tomorrowStartUtc.Value.ToUniversalTime();
+                var todayOrders = activeOrders.Where(x => x.CreatedDate >= start && x.CreatedDate < end);
+                metrics.TodaysOrders = await todayOrders.CountAsync();
+                metrics.AdvanceUsedToday = await todayOrders.SumAsync(x => (decimal?)x.AdvanceUsed) ?? 0m;
+                metrics.AmountCollectedToday = await todayOrders.SumAsync(x => (decimal?)x.PaidNow) ?? 0m;
+                metrics.CashCollectedToday = await todayOrders
+                    .Where(x => x.PaymentMode == null || x.PaymentMode == "" || x.PaymentMode == "Cash")
+                    .SumAsync(x => (decimal?)x.PaidNow) ?? 0m;
+                metrics.UpiCollectedToday = await todayOrders
+                    .Where(x => x.PaymentMode == "UPI")
+                    .SumAsync(x => (decimal?)x.PaidNow) ?? 0m;
+                metrics.CardCollectedToday = await todayOrders
+                    .Where(x => x.PaymentMode == "Card")
+                    .SumAsync(x => (decimal?)x.PaidNow) ?? 0m;
+            }
+
+            return ActionSet.ActionReturnType(HttpStatusCode.OK, metrics);
         }
 
         public ActionReturnType GetCustomerByName(string customerName, string tenantName, string storeCode)
@@ -3916,14 +3976,8 @@ namespace LMS.Master.BusinessSerive.Services
                     _masterDbContext.CustomerAdvances.Add(debitAdvance);
                 }
 
-                await _masterDbContext.SaveChangesAsync();
-                await tx.CommitAsync();
-            }
-
-            if (persistedItems.Any(HasAnyGarmentDetails)
-                && TryResolveAuthenticatedOrderScope(orderEntity.TenantName, orderEntity.StoreCode, out var notificationTenant, out var notificationStore))
-            {
-                try
+                if (persistedItems.Any(HasAnyGarmentDetails)
+                    && TryResolveAuthenticatedOrderScope(orderEntity.TenantName, orderEntity.StoreCode, out var notificationTenant, out var notificationStore))
                 {
                     const string notificationType = "Inspection";
                     await _notificationOutboxService.CreateOrGetAsync(
@@ -3940,10 +3994,9 @@ namespace LMS.Master.BusinessSerive.Services
                                 notificationType)
                         });
                 }
-                catch (Exception ex)
-                {
-                    _logger.LogError(ex, "Unable to create garment inspection notification for order {OrderNo}.", orderEntity.OrderNo);
-                }
+
+                await _masterDbContext.SaveChangesAsync();
+                await tx.CommitAsync();
             }
 
             return ActionSet.ActionReturnType(HttpStatusCode.OK, new LaundryOrderDto
