@@ -296,5 +296,42 @@ namespace LMSWebUI.Tests
             Assert.NotNull(pdf);
             return pdf;
         }
+        [Fact]
+        public void BuildBillHtml_IncludesNonEmptyEncodedGarmentMetadata()
+        {
+            var context = new OrderCompletionContextDto
+            {
+                OrderNo = "ORD-GARMENT-1",
+                InvoiceNo = "INV-GARMENT-1",
+                Items = new List<LaundryOrderItemDto>
+                {
+                    new LaundryOrderItemDto
+                    {
+                        ItemName = "Shirt",
+                        TagNo = "TAG-1",
+                        Quantity = 1,
+                        UnitPrice = 10m,
+                        BrandName = "Brand <One>",
+                        PrimaryColor = "Blue",
+                        Pattern = "Striped",
+                        ExistingDefects = "Loose <thread>",
+                        DefectRemarks = "Repair required",
+                        SpecialInstructions = "Handle & fold",
+                        SecondaryColor = string.Empty
+                    }
+                }
+            };
+
+            var html = InvokeBuildBillHtml(context);
+
+            Assert.Contains("<strong>Brand:</strong> Brand &lt;One&gt;", html);
+            Assert.Contains("Brand &lt;One&gt;", html);
+            Assert.Contains("Primary Color:</strong> Blue", html);
+            Assert.Contains("Pattern:</strong> Striped", html);
+            Assert.Contains("Defects:</strong> Loose &lt;thread&gt;", html);
+            Assert.Contains("Defect Remarks:</strong> Repair required", html);
+            Assert.Contains("Special Instructions:</strong> Handle &amp; fold", html);
+            Assert.DoesNotContain("Secondary Color:", html);
+        }
     }
 }

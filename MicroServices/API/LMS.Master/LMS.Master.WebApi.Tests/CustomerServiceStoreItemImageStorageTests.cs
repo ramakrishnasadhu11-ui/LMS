@@ -111,7 +111,9 @@ namespace LMS.Master.WebApi.Tests
                 context,
                 configuration,
                 NullLogger<Customerservice>.Instance,
-                host);
+                host,
+                new NotificationOutboxService(context),
+                new HttpContextAccessor());
         }
 
         private static IFormFile BuildJpegFormFile(string fileName)

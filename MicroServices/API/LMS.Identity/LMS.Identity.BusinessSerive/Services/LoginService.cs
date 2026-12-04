@@ -2415,7 +2415,12 @@ namespace LMS.Identity.BusinessSerive.Services
             }
             else
             {
-                existing.ConfigurationJson = model.ConfigurationJson;
+                existing.ConfigurationJson = MergePreservedConfigurationProperties(
+                    existing.ConfigurationJson,
+                    model.ConfigurationJson,
+                    "StoreAdminEmail",
+                    "StoreManagerEmail",
+                    "ProcessingTeamEmail");
                 // update dedicated currency columns if present in the incoming JSON
                 try
                 {
@@ -2440,6 +2445,34 @@ namespace LMS.Identity.BusinessSerive.Services
                 ConfigurationJson = model.ConfigurationJson,
                 Message = "Store configuration saved successfully."
             });
+        }
+
+        private static string MergePreservedConfigurationProperties(string existingJson, string incomingJson, params string[] propertyNames)
+        {
+            try
+            {
+                var existing = JObject.Parse(existingJson ?? string.Empty);
+                var incoming = JObject.Parse(incomingJson ?? string.Empty);
+
+                foreach (var propertyName in propertyNames ?? Array.Empty<string>())
+                {
+                    var incomingValue = incoming[propertyName];
+                    if (incomingValue == null || incomingValue.Type == JTokenType.Null)
+                    {
+                        var existingValue = existing[propertyName];
+                        if (existingValue != null && existingValue.Type != JTokenType.Null)
+                        {
+                            incoming[propertyName] = existingValue.DeepClone();
+                        }
+                    }
+                }
+
+                return incoming.ToString(Newtonsoft.Json.Formatting.None);
+            }
+            catch
+            {
+                return incomingJson;
+            }
         }
 
         public async Task<ActionReturnType> ForgotPassword(string eMail)

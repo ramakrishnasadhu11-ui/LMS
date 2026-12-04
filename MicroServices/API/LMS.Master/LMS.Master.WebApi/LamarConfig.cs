@@ -17,6 +17,18 @@ namespace LMS.Master.WebApi
         {
             lamarRegistryContainer.AddTransient<ICustomer, Customerservice>();
             lamarRegistryContainer.AddScoped<INotificationOutboxService, NotificationOutboxService>();
+             lamarRegistryContainer.AddScoped<IMasterEmailSender, MasterEmailSender>();
+             lamarRegistryContainer.AddScoped<IInspectionNotificationDataReader, MasterInspectionNotificationDataReader>();
+             lamarRegistryContainer.AddScoped<IInspectionNotificationDispatcher, InspectionNotificationDispatcher>();
+             lamarRegistryContainer.AddHttpClient<IStoreConfigurationProvider, IdentityStoreConfigurationProvider>((serviceProvider, client) =>
+             {
+                 var configuration = serviceProvider.GetService<Microsoft.Extensions.Configuration.IConfiguration>();
+                 var baseUrl = configuration?["Services:Identity:BaseUrl"];
+                 if (!string.IsNullOrWhiteSpace(baseUrl))
+                 {
+                     client.BaseAddress = new Uri(baseUrl.TrimEnd('/') + "/");
+                 }
+             });
 
             lamarRegistryContainer.AddScoped<IHttpContextAccessor, HttpContextAccessor>();
             lamarRegistryContainer

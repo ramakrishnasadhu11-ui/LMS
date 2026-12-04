@@ -33,6 +33,7 @@ namespace LMS.Master.BusinessSerive.Interfaces
         Task<ActionReturnType> GetLaundryOrderTaxLines(string tenantName, string storeCode, string orderNo);
         Task<ActionReturnType> GetLaundryOrders(string tenantName, string storeCode, string custCode);
         Task<ActionReturnType> GetStoreLaundryOrders(string tenantName, string storeCode, string status = null, string searchText = null);
+        Task<ActionReturnType> GetStoreOrderMetrics(string tenantName, string storeCode, System.DateTime? todayStartUtc = null, System.DateTime? tomorrowStartUtc = null);
         Task<ActionReturnType> UpdateLaundryOrderStatus(string tenantName, string storeCode, string orderNo, string status);
         Task<ActionReturnType> SettleLaundryOrderPayment(string tenantName, string storeCode, string orderNo, decimal paidAmount, string paymentMode = null, string notes = null);
         Task<ActionReturnType> CreateLaundryInvoicePaymentOrder(string tenantName, string storeCode, CreateLaundryInvoicePaymentOrderRequestDto request);

@@ -213,7 +213,7 @@ namespace LMS.Master.WebApi.Tests
             await SeedCustomerAsync(context, tenant, store, "CUST-NOTAX", "NoTax Customer");
             await SeedTaxSettingsAsync(context, tenant, store, "NoTax", "IN", "INR", enableTax: false, gstPercent: 0m, pricesIncludeTax: false);
 
-            var service = _fixture.CreateService(context);
+            var service = _fixture.CreateService(context, tenant, store);
             var result = await service.CreateLaundryOrder(new LaundryOrderDto
             {
                 TenantName = tenant,
@@ -255,7 +255,7 @@ namespace LMS.Master.WebApi.Tests
             await SeedTaxComponentAsync(context, settings.Id, tenant, store, "CGST", "Central GST", 9m, 1, isCompound: false);
             await SeedTaxComponentAsync(context, settings.Id, tenant, store, "SGST", "State GST", 9m, 2, isCompound: false);
 
-            var service = _fixture.CreateService(context);
+            var service = _fixture.CreateService(context, tenant, store);
 
             var firstOrderResult = await service.CreateLaundryOrder(new LaundryOrderDto
             {
@@ -808,7 +808,7 @@ namespace LMS.Master.WebApi.Tests
             await SeedCustomerAsync(context, tenant, store, custCode, "Single Piece Customer");
             await SeedLaundryItemPriceAsync(context, tenant, store, "Dry Clean", "Men", "Shirt", 40m);
 
-            var service = _fixture.CreateService(context);
+            var service = _fixture.CreateService(context, tenant, store);
             var result = await service.CreateLaundryOrder(new LaundryOrderDto
             {
                 TenantName = tenant,
@@ -862,6 +862,49 @@ namespace LMS.Master.WebApi.Tests
             var notification = Assert.Single(notifications);
             Assert.Equal("Inspection", notification.NotificationType);
             Assert.False(string.IsNullOrWhiteSpace(notification.IdempotencyKey));
+        }
+
+        [Fact]
+        public async Task CreateLaundryOrder_OutboxPersistenceFailure_RollsBackOrderAndGarmentItems()
+        {
+            EnsureFixtureReady();
+            var (tenant, store) = NewScope();
+            const string custCode = "CUST-OUTBOX-ROLLBACK";
+
+            var failureInterceptor = new CreateLaundryOrderOutboxFailureInterceptor();
+            await using var context = _fixture.CreateDbContext(failureInterceptor);
+            await SeedCustomerAsync(context, tenant, store, custCode, "Outbox Rollback Customer");
+            await SeedLaundryItemPriceAsync(context, tenant, store, "Dry Clean", "Men", "Shirt", 40m);
+
+            var service = _fixture.CreateService(context, tenant, store);
+            var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => service.CreateLaundryOrder(new LaundryOrderDto
+            {
+                TenantName = tenant,
+                StoreCode = store,
+                CustCode = custCode,
+                CustomerName = "Outbox Rollback Customer",
+                ServiceType = "Dry Clean",
+                OrderMode = "pieces",
+                PaymentMode = "Cash",
+                Items = new List<LaundryOrderItemDto>
+                {
+                    new LaundryOrderItemDto
+                    {
+                        ServiceType = "Dry Clean",
+                        Category = "Men",
+                        ItemName = "Shirt",
+                        Quantity = 1,
+                        BrandName = "Arrow"
+                    }
+                }
+            }));
+
+            Assert.Contains("TEST_INJECTED_NOTIFICATION_OUTBOX_PERSISTENCE_FAILURE", ex.Message, StringComparison.Ordinal);
+
+            await using var verifyContext = _fixture.CreateDbContext();
+            Assert.Equal(0, await verifyContext.LaundryOrders.CountAsync(x => x.TenantName == tenant && x.StoreCode == store && x.CustCode == custCode));
+            Assert.Equal(0, await verifyContext.LaundryOrderItems.CountAsync(x => x.TenantName == tenant && x.StoreCode == store));
+            Assert.Equal(0, await verifyContext.NotificationOutbox.CountAsync(x => x.TenantName == tenant && x.StoreCode == store));
         }
 
         [Fact]

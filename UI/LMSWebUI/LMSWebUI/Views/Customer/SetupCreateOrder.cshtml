@@ -146,6 +146,14 @@
 .order-line-meta-btn { border:1px solid var(--els-border); border-radius:6px; background:#f5f8fb; color:var(--els-text); font-size:11px; font-weight:600; padding:4px 8px; cursor:pointer; }
 .order-line-meta-btn:hover { background:#edf4fd; }
 .order-line-details-badge { border:1px solid #2b6f5e; background:#e9f8f1; color:#1f5a4a; border-radius:999px; padding:2px 7px; font-size:10px; font-weight:700; white-space:nowrap; }
+.order-line-inspection-summary { grid-column: 1 / -1; border:1px solid #cfe2f7; border-radius:8px; background:#f5faff; padding:7px 8px; color:#24496d; }
+.order-line-inspection-head { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:4px; color:#174f88; font-size:10px; font-weight:800; text-transform:uppercase; letter-spacing:.04em; }
+.order-line-inspection-saved { color:#1f7a55; white-space:nowrap; }
+.order-line-inspection-piece { border-top:1px solid #dfeaf5; padding-top:5px; margin-top:5px; font-size:11px; line-height:1.4; }
+.order-line-inspection-piece:first-of-type { border-top:0; padding-top:0; margin-top:0; }
+.order-line-inspection-piece-title { font-weight:800; color:#173b61; margin-bottom:2px; }
+.order-line-inspection-field { display:inline; margin-right:8px; }
+.order-line-inspection-field b { color:#5f7088; font-size:10px; }
 .order-lines-guidance { margin:6px 0 8px; font-size:11px; color:#4b6175; }
 .garment-editor-drawer {
     position: fixed;
@@ -892,16 +900,21 @@
 }
 .catalog-search-input-wrap {
     position: relative;
+    display: flex;
+    align-items: center;
 }
 .catalog-search-input-wrap i {
     position: absolute;
     left: 12px;
     top: 50%;
     transform: translateY(-50%);
+    line-height: 1;
     color: #6b7d90;
     pointer-events: none;
 }
 #catalogSearchInput {
+    box-sizing: border-box;
+    width: 100%;
     padding-left: 34px;
 }
 .catalog-search-clear {
@@ -1734,6 +1747,16 @@
     var reviewedOrderSignature = "";
     var orderReviewModalDismissTarget = null;
     var topUpRefreshTimer = 0;
+    var garmentSpecialInstructionSuggestions = [
+        "Handle with care",
+        "Gentle wash",
+        "Do not bleach",
+        "Low heat ironing",
+        "Do not tumble dry",
+        "Separate wash",
+        "Colour protection",
+        "Extra stain care"
+    ];
 
     var storeCodeInput = document.getElementById("storeCode");
     if (storeCodeInput) {
@@ -2210,6 +2233,56 @@
         orderReviewModalDismissTarget = null;
     }
 
+    function buildOrderReviewGarmentDetailsHtml(line) {
+        var encode = function (value) {
+            return String(value == null ? "" : value)
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#39;");
+        };
+        var trimValue = function (value) {
+            return String(value == null ? "" : value).trim();
+        };
+        var pieces = Array.isArray(line && line.garmentPieceDetails)
+            ? line.garmentPieceDetails
+            : [];
+
+        var rows = pieces.map(function (piece, index) {
+            var rawInstructions = trimValue(piece && (piece.specialInstructions || piece.SpecialInstructions));
+            if (!rawInstructions) {
+                return "";
+            }
+
+            var remaining = " " + rawInstructions + " ";
+            var selected = [];
+            (garmentSpecialInstructionSuggestions || []).forEach(function (suggestion) {
+                var escapedSuggestion = suggestion.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+                var matcher = new RegExp("(^|[\\s,;|])" + escapedSuggestion + "([\\s,;|]|$)", "ig");
+                if (matcher.test(remaining)) {
+                    selected.push(suggestion);
+                }
+                remaining = remaining.replace(matcher, " ");
+            });
+
+            var customNotes = remaining.replace(/[|,;]+/g, " ").replace(/\s{2,}/g, " ").trim();
+            var instructionHtml = selected.length
+                ? "<span><b>Special Instructions:</b> " + selected.map(encode).join(", ") + "</span>"
+                : "";
+            if (customNotes) {
+                instructionHtml += "<span style='margin-left:10px;'><b>Custom Handling Notes:</b> " + encode(customNotes) + "</span>";
+            }
+
+            return "<tr><td colspan='3' style='padding:4px 8px 7px 18px;font-size:11px;color:#31597e;background:#f8fbff;'>"
+                + "<b>Piece / Tag " + encode(piece && (piece.pieceNo || piece.PieceNo) || index + 1) + ":</b> "
+                + instructionHtml
+                + "</td></tr>";
+        }).filter(Boolean).join("");
+
+        return rows;
+    }
+
     function showOrderReviewModal() {
         var modal = document.getElementById("orderReviewModal");
         var backdrop = document.getElementById("orderReviewModalBackdrop");
@@ -2231,7 +2304,8 @@
                 var rows = orderLines.map(function (line) {
                     var lineQty = parseAmount(line.qty || 0);
                     var lineAmount = Math.round(lineQty * parseAmount(line.price || 0) * 100) / 100;
-                    return "<tr><td>" + (line.name || "Item") + "</td><td>" + lineQty + "</td><td>" + formatCurrency(lineAmount) + "</td></tr>";
+                    return "<tr><td>" + (line.name || "Item") + "</td><td>" + lineQty + "</td><td>" + formatCurrency(lineAmount) + "</td></tr>"
+                        + buildOrderReviewGarmentDetailsHtml(line);
                 }).join("");
                 garmentsHost.innerHTML = "<table class='order-review-table'><thead><tr><th>Garment</th><th>Qty</th><th>Charge</th></tr></thead><tbody>" + rows + "</tbody></table>";
             } else {
@@ -3186,6 +3260,7 @@
         allBtn.onclick = function () {
             selectedCategory = "__ALL__";
             selectedItem = null;
+            renderCategoryTabs();
             renderCatalogGrid();
             renderSelectedItemPane();
             updateCatalogStats();
@@ -3195,7 +3270,7 @@
         categories.forEach(function (cat) {
             var btn = document.createElement("button");
             btn.type = "button";
-            btn.className = "tab-btn" + (cat === selectedCategory ? " active" : "");
+            btn.className = "tab-btn" + (selectedCategory !== "__ALL__" && equalsNormalized(cat, selectedCategory) ? " active" : "");
             btn.textContent = cat;
             btn.onclick = function () {
                 selectedCategory = cat;
@@ -3618,6 +3693,81 @@
                 .replace(/'/g, "&#39;");
         }
 
+        function buildInspectionSummaryHtml(line) {
+            var pieces = ensureGarmentPieceDetails(line).filter(function (piece) {
+                return hasPieceDetails(piece);
+            });
+
+            if (!pieces.length) {
+                return "";
+            }
+
+            var fields = [
+                { key: "brandName", label: "Brand", maxLength: 64 },
+                { key: "primaryColor", label: "Primary Colour", maxLength: 32 },
+                { key: "secondaryColor", label: "Secondary Colour", maxLength: 32 },
+                { key: "pattern", label: "Pattern", maxLength: 32 },
+                { key: "existingDefects", label: "Defects", maxLength: 1024 },
+                { key: "defectRemarks", label: "Defect Remarks", maxLength: 512 }
+            ];
+
+            function splitSavedSpecialInstructions(rawValue) {
+                var original = trimOptionalText(rawValue, 512);
+                if (!original) {
+                    return { selected: [], custom: "" };
+                }
+
+                var working = " " + original + " ";
+                var selected = [];
+                garmentSpecialInstructionSuggestions.forEach(function (suggestion) {
+                    var escaped = suggestion.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+                    var regex = new RegExp("(^|[\\s,;|])" + escaped + "([\\s,;|]|$)", "ig");
+                    if (regex.test(working)) {
+                        selected.push(suggestion);
+                    }
+                    working = working.replace(regex, " ");
+                });
+
+                return {
+                    selected: selected,
+                    custom: trimOptionalText(working.replace(/[|,;]+/g, " ").replace(/\s{2,}/g, " ").trim(), 512)
+                };
+            }
+
+            var piecesHtml = pieces.map(function (piece) {
+                var fieldsHtml = fields.map(function (field) {
+                    var value = trimOptionalText(piece[field.key] || (field.fallbackKey ? piece[field.fallbackKey] : ""), field.maxLength);
+                    return value
+                        ? "<span class='order-line-inspection-field'><b>" + escapeHtml(field.label) + ":</b> " + escapeHtml(value) + "</span>"
+                        : "";
+                }).join("");
+
+                var instructionValue = piece.specialInstructions || piece.SpecialInstructions || "";
+                var instructionState = splitSavedSpecialInstructions(instructionValue);
+                var instructionHtml = instructionState.selected.length
+                    ? "<span class='order-line-inspection-field'><b>Special Instructions:</b> "
+                        + instructionState.selected.map(function (suggestion) { return escapeHtml(suggestion); }).join(", ")
+                        + "</span>"
+                    : "";
+                if (instructionState.custom) {
+                    instructionHtml += "<span class='order-line-inspection-field'><b>Custom Handling Notes:</b> "
+                        + escapeHtml(instructionState.custom)
+                        + "</span>";
+                }
+
+                return "<div class='order-line-inspection-piece'>"
+                    + "<div class='order-line-inspection-piece-title'>Piece / Tag " + escapeHtml(piece.pieceNo) + "</div>"
+                    + fieldsHtml
+                    + instructionHtml
+                    + "</div>";
+            }).join("");
+
+            return "<div class='order-line-inspection-summary'>"
+                + "<div class='order-line-inspection-head'><span>Inspection details</span><span class='order-line-inspection-saved'>Saved</span></div>"
+                + piecesHtml
+                + "</div>";
+        }
+
         function collectSelectedDefects(root) {
             return Array.prototype.slice.call(root.querySelectorAll("input[data-defect='1']:checked"))
                 .map(function (x) { return trimOptionalText(x.value, 64); })
@@ -3660,16 +3810,6 @@
         ];
 
         var garmentPatternCatalog = ["Solid", "Striped", "Checked", "Printed", "Other"];
-        var garmentSpecialInstructionSuggestions = [
-            "Handle with care",
-            "Gentle wash",
-            "Do not bleach",
-            "Low heat ironing",
-            "Do not tumble dry",
-            "Separate wash",
-            "Colour protection",
-            "Extra stain care"
-        ];
 
         function buildPieceEditorHtml(piece) {
             var pattern = piece.pattern || "";
@@ -4390,10 +4530,11 @@
                 + "</span>"
                 + "<span class='order-line-meta'>" + formatCurrency(line.qty * line.price) + "</span>"
                 + "<span class='order-line-actions'>"
-                + (detailsAdded ? "<span class='order-line-details-badge'>Details added</span>" : "")
+                + (detailsAdded ? "<span class='order-line-details-badge'>Saved</span>" : "")
                 + "<button type='button' class='order-line-meta-btn' data-edit-idx='" + index + "'>Garment details</button>"
                 + "<button type='button' class='remove-line' data-idx='" + index + "'>×</button>"
-                + "</span>";
+                + "</span>"
+                + buildInspectionSummaryHtml(line);
             container.appendChild(row);
 
             var editorHost = document.createElement("div");

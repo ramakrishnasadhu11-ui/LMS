@@ -31,6 +31,7 @@ namespace LMS.Master.BusinessSerive.Data
         public DbSet<TenantIntegrationSettingsEntity> TenantIntegrationSettings => Set<TenantIntegrationSettingsEntity>();
         public DbSet<PaymentTransactionsEntity> PaymentTransactions => Set<PaymentTransactionsEntity>();
         public DbSet<NotificationOutboxEntity> NotificationOutbox => Set<NotificationOutboxEntity>();
+        public DbSet<NotificationOutboxRecipientEntity> NotificationOutboxRecipients => Set<NotificationOutboxRecipientEntity>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -49,6 +50,26 @@ namespace LMS.Master.BusinessSerive.Data
 
                 entity.HasIndex(x => x.CustomerName).IsUnique();
                 entity.HasIndex(x => x.CustCode).IsUnique();
+            });
+
+            modelBuilder.Entity<NotificationOutboxRecipientEntity>(entity =>
+            {
+                entity.ToTable("NotificationOutboxRecipient");
+                entity.Property(x => x.TenantName).HasMaxLength(256).IsRequired();
+                entity.Property(x => x.StoreCode).HasMaxLength(64).IsRequired();
+                entity.Property(x => x.RecipientEmail).HasMaxLength(256).IsRequired();
+                entity.Property(x => x.RecipientKey).HasMaxLength(256).IsRequired();
+                entity.Property(x => x.RecipientRole).HasMaxLength(64);
+                entity.Property(x => x.Status).HasMaxLength(16).IsRequired();
+                entity.Property(x => x.ClaimToken).HasMaxLength(64);
+                entity.Property(x => x.LastError).HasMaxLength(2000);
+                entity.HasOne<NotificationOutboxEntity>()
+                    .WithMany()
+                    .HasForeignKey(x => x.NotificationOutboxId)
+                    .OnDelete(DeleteBehavior.NoAction);
+                entity.HasIndex(x => new { x.NotificationOutboxId, x.RecipientKey }).IsUnique();
+                entity.HasIndex(x => new { x.TenantName, x.StoreCode, x.Status, x.LockedUntilUtc });
+                entity.HasIndex(x => new { x.NotificationOutboxId, x.Status });
             });
 
             modelBuilder.Entity<NotificationOutboxEntity>(entity =>

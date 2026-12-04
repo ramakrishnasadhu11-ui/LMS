@@ -2,6 +2,7 @@
 using Lamar;
 using LMS.Master.BusinessSerive.Data;
 using LMS.Master.BusinessSerive.Mapper;
+using LMS.Master.WebApi.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
@@ -115,6 +116,7 @@ namespace LMS.Master.WebApi
                 });
 
             services.AddAuthorization();
+            services.AddHostedService<InspectionNotificationWorker>();
             services.AddDbContext<MasterDbContext>(options =>
                 options.UseSqlServer(Configuration.GetConnectionString("MasterDb")));
             LamarConfig.RegisterContainer(services);
