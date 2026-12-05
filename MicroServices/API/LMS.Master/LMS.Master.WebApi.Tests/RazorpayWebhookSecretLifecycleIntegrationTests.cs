@@ -35,6 +35,39 @@ namespace LMS.Master.WebApi.Tests
         }
 
         [Fact]
+        public async Task MasterEmailSender_ResolvesMixedCaseSmtpIntegration()
+        {
+            EnsureFixtureReady();
+            const string tenant = "tenant-email-translation";
+            const string store = "store-email-translation";
+            await using var db = _fixture.CreateDbContext();
+            db.TenantIntegrationSettings.Add(new TenantIntegrationSettingsEntity
+            {
+                TenantName = tenant,
+                StoreCode = store,
+                Category = "eMaIl",
+                ProviderKey = "SmTp",
+                ProviderDisplayName = "SMTP",
+                EncryptedSettingsJson = "{\"Public\":{\"Host\":\"tenant.smtp.test\",\"Port\":\"2525\",\"From\":\"tenant@example.test\",\"EnableSsl\":\"false\"},\"Secret\":{\"Username\":\"tenant-user\",\"Password\":\"tenant-password\"}}",
+                CreatedDate = DateTime.UtcNow,
+                ModifiedDate = DateTime.UtcNow
+            });
+            await db.SaveChangesAsync();
+
+            var configuration = new ConfigurationBuilder().Build();
+            var sender = new MasterEmailSender(db, configuration, NullLogger<MasterEmailSender>.Instance);
+
+            var settings = await sender.ResolveSettingsAsync(tenant, store);
+
+            Assert.Equal("tenant.smtp.test", settings.Host);
+            Assert.Equal(2525, settings.Port);
+            Assert.Equal("tenant-user", settings.Username);
+            Assert.Equal("tenant-password", settings.Password);
+            Assert.Equal("tenant@example.test", settings.SenderEmail);
+            Assert.False(settings.EnableSsl);
+        }
+
+        [Fact]
         public async Task Save_WithoutWebhookSecret_GeneratesSecret()
         {
             EnsureFixtureReady();
@@ -188,6 +221,7 @@ namespace LMS.Master.WebApi.Tests
 
             var statuses = await Task.WhenAll(t1, t2);
             Assert.Equal(1, statuses.Count(x => x == HttpStatusCode.OK));
+            Assert.Equal(1, statuses.Count(x => x == HttpStatusCode.Conflict));
             Assert.Equal(2, statuses.Length);
         }
 

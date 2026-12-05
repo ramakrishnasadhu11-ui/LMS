@@ -53,6 +53,32 @@ namespace LMS.Master.WebApi.Tests
         }
 
         [Fact]
+        public async Task InspectionDiscovery_FindsPendingRecordsAcrossTenantsAndStores()
+        {
+            EnsureReady();
+            await using (var db = _fixture.CreateDbContext())
+            {
+                db.NotificationOutbox.AddRange(
+                    Entity("tenant-global-a", "store-a", "order-a", "Inspection"),
+                    Entity("tenant-global-b", "store-b", "order-b", "Inspection"),
+                    Entity("tenant-global-a", "store-a", "order-invoice", "Invoice"));
+                await db.SaveChangesAsync();
+
+                var exhausted = Entity("tenant-global-c", "store-c", "order-exhausted", "Inspection");
+                exhausted.AttemptCount = exhausted.MaxAttempts;
+                db.NotificationOutbox.Add(exhausted);
+                await db.SaveChangesAsync();
+            }
+
+            await using var verify = _fixture.CreateDbContext();
+            var records = await new NotificationOutboxService(verify).FindPendingInspectionAsync(20);
+
+            Assert.Contains(records, x => x.TenantName == "tenant-global-a" && x.StoreCode == "store-a" && x.OrderNo == "order-a");
+            Assert.Contains(records, x => x.TenantName == "tenant-global-b" && x.StoreCode == "store-b" && x.OrderNo == "order-b");
+            Assert.DoesNotContain(records, x => x.OrderNo == "order-invoice" || x.OrderNo == "order-exhausted");
+        }
+
+        [Fact]
         public async Task InspectionClaim_ExcludesNonInspectionAndAllowsOnlyOneConcurrentWorker()
         {
             EnsureReady();
@@ -142,6 +168,26 @@ namespace LMS.Master.WebApi.Tests
             var results = await Task.WhenAll(claims);
 
             Assert.Single(results.Where(x => x != null));
+        }
+
+        [Fact]
+        public async Task InspectionRecipientClaim_ReturnsFreshTokenAndLeaseAfterTrackedRecipientLoad()
+        {
+            EnsureReady();
+            var notification = await CreateAsync("tenant-phase2b3-refresh", "store-r", "order-refresh");
+            await using var db = _fixture.CreateDbContext();
+            var service = new NotificationOutboxService(db);
+
+            await service.InitializeInspectionRecipientsAsync(notification.Id, notification.TenantName, notification.StoreCode, new[] { Recipient("refresh@example.test", null) });
+            var trackedRecipient = await db.NotificationOutboxRecipients.SingleAsync(x => x.NotificationOutboxId == notification.Id);
+
+            var claimed = await service.ClaimInspectionRecipientAsync(notification.Id, notification.TenantName, notification.StoreCode, trackedRecipient.Id, 300);
+
+            Assert.NotNull(claimed);
+            Assert.False(string.IsNullOrWhiteSpace(claimed.ClaimToken));
+            Assert.True(claimed.LockedUntilUtc > DateTime.UtcNow);
+            Assert.Equal("Processing", claimed.Status);
+            Assert.Equal(1, claimed.AttemptCount);
         }
 
         [Fact]
@@ -542,6 +588,7 @@ namespace LMS.Master.WebApi.Tests
         {
             public Task<NotificationOutboxDto> CreateOrGetAsync(string tenantName, string storeCode, NotificationOutboxCreateRequestDto request, System.Threading.CancellationToken cancellationToken = default) => Task.FromResult<NotificationOutboxDto>(null);
             public Task<IReadOnlyList<long>> FindPendingInspectionIdsAsync(string tenantName, string storeCode, int batchSize, System.Threading.CancellationToken cancellationToken = default) => Task.FromResult<IReadOnlyList<long>>(Array.Empty<long>());
+            public Task<IReadOnlyList<NotificationOutboxDto>> FindPendingInspectionAsync(int batchSize, System.Threading.CancellationToken cancellationToken = default) => Task.FromResult<IReadOnlyList<NotificationOutboxDto>>(Array.Empty<NotificationOutboxDto>());
             public Task<NotificationOutboxDto> ClaimInspectionAsync(string tenantName, string storeCode, long id, int leaseSeconds, System.Threading.CancellationToken cancellationToken = default) => Task.FromResult<NotificationOutboxDto>(null);
             public Task<NotificationOutboxDto> RenewInspectionClaimAsync(string tenantName, string storeCode, long id, string claimToken, int leaseSeconds, System.Threading.CancellationToken cancellationToken = default) => Task.FromResult<NotificationOutboxDto>(null);
             public Task<NotificationOutboxDto> MarkInspectionSentAsync(string tenantName, string storeCode, long id, string claimToken, System.Threading.CancellationToken cancellationToken = default) => Task.FromResult<NotificationOutboxDto>(null);

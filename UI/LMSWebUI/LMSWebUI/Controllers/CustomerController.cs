@@ -1628,6 +1628,8 @@ namespace LMSWebUI.Controllers
             model.StoreCode = storeCode;
             var existingConfig = await _storeConfigurationService.LoadAsync(tenantName, storeCode);
             model.IsExistingRecord = _storeConfigurationService.HasData(existingConfig);
+            model.StoreAdminEmail = existingConfig?.StoreAdminEmail;
+            model.StoreManagerEmail = existingConfig?.StoreManagerEmail;
             model.Country = existingConfig?.Country;
             model.CurrencyDisplay = existingConfig?.CurrencyDisplay;
             model.TimeZoneIana = model.TimeZoneIana?.Trim();
@@ -6860,8 +6862,6 @@ namespace LMSWebUI.Controllers
 
             var notificationEmails = new[]
             {
-                model.StoreAdminEmail,
-                model.StoreManagerEmail,
                 model.ProcessingTeamEmail
             };
 

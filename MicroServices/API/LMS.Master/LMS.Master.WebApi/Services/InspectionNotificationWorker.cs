@@ -1,5 +1,4 @@
 using LMS.Master.BusinessSerive.Interfaces;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -13,58 +12,82 @@ namespace LMS.Master.WebApi.Services
     {
         private const int BatchSize = 100;
         private static readonly TimeSpan PollingInterval = TimeSpan.FromSeconds(30);
-        private readonly IConfiguration _configuration;
         private readonly IServiceScopeFactory _scopeFactory;
         private readonly ILogger<InspectionNotificationWorker> _logger;
 
         public InspectionNotificationWorker(
-            IConfiguration configuration,
             IServiceScopeFactory scopeFactory,
             ILogger<InspectionNotificationWorker> logger)
         {
-            _configuration = configuration ?? throw new ArgumentNullException(nameof(configuration));
             _scopeFactory = scopeFactory ?? throw new ArgumentNullException(nameof(scopeFactory));
             _logger = logger ?? throw new ArgumentNullException(nameof(logger));
         }
 
         protected override async Task ExecuteAsync(CancellationToken stoppingToken)
         {
-            while (!stoppingToken.IsCancellationRequested)
-            {
-                await ProcessConfiguredScopeAsync(stoppingToken);
+            _logger.LogInformation("Inspection notification worker started.");
 
-                try
+            try
+            {
+                while (!stoppingToken.IsCancellationRequested)
                 {
-                    await Task.Delay(PollingInterval, stoppingToken);
+                    _logger.LogInformation("Inspection notification worker polling cycle started.");
+                    await ProcessPendingNotificationsAsync(stoppingToken);
+
+                    try
+                    {
+                        await Task.Delay(PollingInterval, stoppingToken);
+                    }
+                    catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+                    {
+                        break;
+                    }
                 }
-                catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
-                {
-                    break;
-                }
+            }
+            finally
+            {
+                _logger.LogInformation("Inspection notification worker stopped.");
             }
         }
 
-        private async Task ProcessConfiguredScopeAsync(CancellationToken cancellationToken)
+        private async Task ProcessPendingNotificationsAsync(CancellationToken cancellationToken)
         {
-            var tenantName = _configuration["InspectionWorker:TenantName"]?.Trim();
-            var storeCode = _configuration["InspectionWorker:StoreCode"]?.Trim();
-            if (string.IsNullOrWhiteSpace(tenantName) || string.IsNullOrWhiteSpace(storeCode))
-            {
-                _logger.LogError(
-                    "Inspection notification worker is not configured. Both InspectionWorker:TenantName and InspectionWorker:StoreCode must be set; no notifications will be processed.");
-                return;
-            }
-
             try
             {
                 using var scope = _scopeFactory.CreateScope();
                 var outbox = scope.ServiceProvider.GetRequiredService<INotificationOutboxService>();
                 var dispatcher = scope.ServiceProvider.GetRequiredService<IInspectionNotificationDispatcher>();
-                var notificationIds = await outbox.FindPendingInspectionIdsAsync(tenantName, storeCode, BatchSize, cancellationToken);
+                var notifications = await outbox.FindPendingInspectionAsync(BatchSize, cancellationToken);
+                _logger.LogInformation(
+                    "Inspection notification worker discovered {NotificationCount} eligible notifications.",
+                    notifications.Count);
 
-                foreach (var notificationId in notificationIds)
+                foreach (var notification in notifications)
                 {
-                    await dispatcher.DispatchAsync(tenantName, storeCode, notificationId, cancellationToken: cancellationToken);
+                    try
+                    {
+                        var dispatched = await dispatcher.DispatchAsync(notification.TenantName, notification.StoreCode, notification.Id, cancellationToken: cancellationToken);
+                        if (dispatched)
+                        {
+                            _logger.LogInformation(
+                                "Inspection notification dispatched successfully. OutboxId: {OutboxId}, TenantName: {TenantName}, StoreCode: {StoreCode}, OrderNo: {OrderNo}.",
+                                notification.Id,
+                                notification.TenantName,
+                                notification.StoreCode,
+                                notification.OrderNo);
+                        }
+                    }
+                    catch (Exception exception)
+                    {
+                        _logger.LogError(
+                            exception,
+                            "Inspection notification dispatch failed. OutboxId: {OutboxId}, TenantName: {TenantName}, StoreCode: {StoreCode}, OrderNo: {OrderNo}.",
+                            notification.Id,
+                            notification.TenantName,
+                            notification.StoreCode,
+                            notification.OrderNo);
+                        throw;
+                    }
                 }
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -72,7 +95,7 @@ namespace LMS.Master.WebApi.Services
             }
             catch (Exception exception)
             {
-                _logger.LogError(exception, "Inspection notification worker failed while processing configured tenant {TenantName} and store {StoreCode}.", tenantName, storeCode);
+                _logger.LogError(exception, "Inspection notification worker failed while processing pending notifications across tenant and store scopes.");
             }
         }
     }

@@ -23,12 +23,14 @@ namespace LMS.Master.WebApi
              lamarRegistryContainer.AddHttpClient<IStoreConfigurationProvider, IdentityStoreConfigurationProvider>((serviceProvider, client) =>
              {
                  var configuration = serviceProvider.GetService<Microsoft.Extensions.Configuration.IConfiguration>();
-                 var baseUrl = configuration?["Services:Identity:BaseUrl"];
+                  var baseUrl = configuration?["Services:Identity:BaseUrl"]
+                      ?? configuration?["IntegrationSettings:IdentityApiBaseUrl"];
                  if (!string.IsNullOrWhiteSpace(baseUrl))
                  {
                      client.BaseAddress = new Uri(baseUrl.TrimEnd('/') + "/");
                  }
-             });
+              })
+              .RedactLoggedHeaders(new[] { "Authorization" });
 
             lamarRegistryContainer.AddScoped<IHttpContextAccessor, HttpContextAccessor>();
             lamarRegistryContainer

@@ -1422,11 +1422,15 @@ namespace LMS.Master.BusinessSerive.Services
             }
 
             await using var dbTransaction = await _masterDbContext.Database.BeginTransactionAsync(IsolationLevel.Serializable);
-            var existing = await _masterDbContext.TenantIntegrationSettings.FirstOrDefaultAsync(x =>
-                x.TenantName == tenantName
-                && x.StoreCode == storeCode
-                && x.Category == category
-                && x.ProviderKey == providerKey);
+            var existing = await _masterDbContext.TenantIntegrationSettings
+                .FromSqlInterpolated($@"
+                    SELECT *
+                    FROM [dbo].[TenantIntegrationSettings] WITH (UPDLOCK)
+                    WHERE [TenantName] = {tenantName}
+                      AND [StoreCode] = {storeCode}
+                      AND [Category] = {category}
+                      AND [ProviderKey] = {providerKey}")
+                .FirstOrDefaultAsync();
 
             if (existing == null)
             {
