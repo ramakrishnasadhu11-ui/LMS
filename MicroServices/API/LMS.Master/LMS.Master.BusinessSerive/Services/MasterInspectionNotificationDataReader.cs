@@ -30,10 +30,16 @@ namespace LMS.Master.BusinessSerive.Services
             return new InspectionNotificationData
             {
                 OrderNo = order.OrderNo,
+                StoreName = order.StoreCode,
+                OrderDate = order.CreatedDate,
+                CustomerName = order.CustomerName,
+                ServiceType = order.ServiceType,
+                TotalGarmentCount = items.Count,
                 CustomerReference = string.IsNullOrWhiteSpace(order.CustCode) ? order.CustomerName : order.CustCode,
                 Garments = items.Select(x => new InspectionGarmentData
                 {
                     PieceNo = x.PieceNo,
+                    ServiceType = x.ServiceType,
                     Category = x.Category,
                     ItemName = x.ItemName,
                     TagNo = x.TagNo,

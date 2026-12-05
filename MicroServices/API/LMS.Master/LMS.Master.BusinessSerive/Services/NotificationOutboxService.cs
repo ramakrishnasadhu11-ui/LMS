@@ -52,6 +52,27 @@ namespace LMS.Master.BusinessSerive.Services
                 .ToListAsync(cancellationToken);
         }
 
+        public async Task<IReadOnlyList<NotificationOutboxDto>> FindPendingInspectionAsync(int batchSize, CancellationToken cancellationToken = default)
+        {
+            var take = batchSize <= 0 ? 100 : Math.Min(batchSize, 500);
+            var now = DateTime.UtcNow;
+            var records = await _db.NotificationOutbox
+                .AsNoTracking()
+                .Where(x => x.NotificationType == "Inspection"
+                    && x.Status == Pending
+                    && (x.AttemptCount < x.MaxAttempts || _db.NotificationOutboxRecipients.Any(r => r.NotificationOutboxId == x.Id
+                        && r.TenantName == x.TenantName
+                        && r.StoreCode == x.StoreCode
+                        && r.AttemptCount < r.MaxAttempts
+                        && (r.Status == Pending || (r.Status == Processing && r.LockedUntilUtc != null && r.LockedUntilUtc <= now)))))
+                .OrderBy(x => x.CreatedAtUtc)
+                .ThenBy(x => x.Id)
+                .Take(take)
+                .ToListAsync(cancellationToken);
+
+            return records.Select(ToDto).ToList();
+        }
+
         public async Task<NotificationOutboxDto> ClaimInspectionAsync(string tenantName, string storeCode, long id, int leaseSeconds, CancellationToken cancellationToken = default)
         {
             var tenant = Required(tenantName, nameof(tenantName), 256);
@@ -183,7 +204,7 @@ namespace LMS.Master.BusinessSerive.Services
                     .SetProperty(x => x.ClaimToken, token)
                     .SetProperty(x => x.LockedUntilUtc, leaseUntil)
                     .SetProperty(x => x.UpdatedAtUtc, now), cancellationToken);
-            return updated == 0 ? null : ToDto(await RecipientQuery(notificationId, tenant, store).FirstAsync(x => x.Id == recipientId && x.ClaimToken == token, cancellationToken));
+            return updated == 0 ? null : ToDto(await RecipientQuery(notificationId, tenant, store).AsNoTracking().FirstAsync(x => x.Id == recipientId && x.ClaimToken == token, cancellationToken));
         }
 
         public Task<NotificationOutboxRecipientDto> RenewInspectionRecipientClaimAsync(long notificationId, string tenantName, string storeCode, long recipientId, string claimToken, int leaseSeconds, CancellationToken cancellationToken = default)

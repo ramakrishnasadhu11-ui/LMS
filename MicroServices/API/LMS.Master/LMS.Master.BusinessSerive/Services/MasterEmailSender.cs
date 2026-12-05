@@ -38,8 +38,8 @@ namespace LMS.Master.BusinessSerive.Services
             var integration = await _db.TenantIntegrationSettings.AsNoTracking().FirstOrDefaultAsync(x =>
                 x.TenantName == tenantName
                 && x.StoreCode == storeCode
-                && string.Equals(x.Category, "Email", StringComparison.OrdinalIgnoreCase)
-                && string.Equals(x.ProviderKey, "smtp", StringComparison.OrdinalIgnoreCase), cancellationToken);
+                && x.Category == "Email"
+                && x.ProviderKey == "smtp", cancellationToken);
 
             if (integration != null)
             {

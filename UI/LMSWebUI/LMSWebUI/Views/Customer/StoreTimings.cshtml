@@ -290,20 +290,8 @@
 
                 <div class="store-config-card">
                     <h3 class="store-config-card-title"><i class="fa fa-envelope-o" aria-hidden="true"></i> Garment Inspection Notifications</h3>
-                    <p class="store-config-subtitle">Configure store-scoped recipients for future internal garment inspection notifications. Existing customer invoice emails are not affected.</p>
+                    <p class="store-config-subtitle">Configure an optional store email address for internal garment inspection and processing notifications. Customer invoice emails are not affected.</p>
                     <div class="store-grid">
-                        <div class="store-field">
-                            <label for="StoreAdminEmail">Store Admin email</label>
-                            <input asp-for="StoreAdminEmail" class="store-input" type="email" maxlength="150" />
-                            <span asp-validation-for="StoreAdminEmail"></span>
-                        </div>
-
-                        <div class="store-field">
-                            <label for="StoreManagerEmail">Store Manager email</label>
-                            <input asp-for="StoreManagerEmail" class="store-input" type="email" maxlength="150" />
-                            <span asp-validation-for="StoreManagerEmail"></span>
-                        </div>
-
                         <div class="store-field">
                             <label for="ProcessingTeamEmail">Processing Team email (optional)</label>
                             <input asp-for="ProcessingTeamEmail" class="store-input" type="email" maxlength="150" />

@@ -7,6 +7,7 @@ using System.Linq;
 using System.Net.Mail;
 using System.Threading;
 using System.Threading.Tasks;
+using Microsoft.Extensions.Logging;
 using Xunit;
 
 namespace LMS.Master.WebApi.Tests
@@ -14,7 +15,46 @@ namespace LMS.Master.WebApi.Tests
     public class InspectionNotificationDispatcherTests
     {
         [Fact]
-        public async Task DispatchAsync_ResolvesAndDeduplicatesConfiguredRecipients()
+        public void ResolveRecipients_UsesOnlyValidProcessingTeamEmail()
+        {
+            var recipients = InspectionNotificationDispatcher.ResolveRecipients("{\"StoreAdminEmail\":\"admin@example.test\",\"StoreManagerEmail\":\"manager@example.test\",\"ProcessingTeamEmail\":\"not-an-email\"}");
+
+            Assert.Empty(recipients);
+            Assert.Empty(InspectionNotificationDispatcher.ResolveRecipients("{\"StoreAdminEmail\":\"admin@example.test\",\"StoreManagerEmail\":\"manager@example.test\"}"));
+            Assert.Equal(new[] { "processing@example.test" }, InspectionNotificationDispatcher.ResolveRecipients("{\"ProcessingTeamEmail\":\"processing@example.test\"}"));
+        }
+
+        [Fact]
+        public void BuildBody_GroupsPiecesAndEncodesInspectionValues()
+        {
+            var body = InspectionNotificationDispatcher.BuildBody("store-1", new InspectionNotificationData
+            {
+                OrderNo = "ORD-<7>",
+                StoreName = "Main & Store",
+                CustomerName = "Customer <name>",
+                ServiceType = "Laundry",
+                TotalGarmentCount = 3,
+                Garments = new[]
+                {
+                    new InspectionGarmentData { PieceNo = 1, ItemName = "Bedsheet", BrandName = "Raymond", PrimaryColor = "Blue", SecondaryColor = "White", Pattern = "Striped", ExistingDefects = "Tear near corner; stain", DefectRemarks = "Already present", SpecialInstructions = "Handle with care, Do not bleach" },
+                    new InspectionGarmentData { PieceNo = 2, ItemName = "Bedsheet", SpecialInstructions = "Low heat ironing" },
+                    new InspectionGarmentData { PieceNo = 1, ItemName = "Shirt", ExistingDefects = "None", SpecialInstructions = "Customer note: inspect collar" }
+                }
+            });
+
+            Assert.Contains("GARMENT 1", body);
+            Assert.Contains("GARMENT 2", body);
+            Assert.Contains("Piece 1 of 2", body);
+            Assert.Contains("Do not use bleach.", body);
+            Assert.Contains("Avoid unnecessary mechanical stress", body);
+            Assert.Contains("Customer note: inspect collar", body);
+            Assert.Contains("Main &amp; Store", body);
+            Assert.Contains("Customer &lt;name&gt;", body);
+            Assert.DoesNotContain("Customer <name>", body);
+        }
+
+        [Fact]
+        public async Task DispatchAsync_UsesOnlyProcessingTeamRecipient()
         {
             var outbox = new FakeOutbox(new NotificationOutboxDto
             {
@@ -26,12 +66,12 @@ namespace LMS.Master.WebApi.Tests
                 ClaimToken = "claim-7"
             });
             var sender = new FakeEmailSender();
-            var dispatcher = CreateDispatcher(outbox, new FakeStoreConfigurationProvider("{\"StoreAdminEmail\":\"admin@example.test\",\"StoreManagerEmail\":\"admin@example.test\",\"ProcessingTeamEmail\":\"processing@example.test\"}"), sender);
+            var dispatcher = CreateDispatcher(outbox, new FakeStoreConfigurationProvider("{\"StoreAdminEmail\":\"admin@example.test\",\"StoreManagerEmail\":\"manager@example.test\",\"ProcessingTeamEmail\":\"processing@example.test\"}"), sender);
 
             var result = await dispatcher.DispatchAsync("tenant-a", "store-1", 7);
 
             Assert.True(result);
-            Assert.Equal(new[] { "admin@example.test", "processing@example.test" }, sender.Recipients);
+            Assert.Equal(new[] { "processing@example.test" }, sender.Recipients);
             Assert.Equal("Sent", outbox.LastStatus);
         }
 
@@ -54,12 +94,13 @@ namespace LMS.Master.WebApi.Tests
         {
             var outbox = CreateOutbox();
             var sender = new FakeEmailSender();
-            var dispatcher = CreateDispatcher(outbox, new FakeStoreConfigurationProvider("{\"StoreAdminEmail\":\"admin@example.test\"}"), sender);
+            var dispatcher = CreateDispatcher(outbox, new FakeStoreConfigurationProvider("{\"ProcessingTeamEmail\":\"processing@example.test\"}"), sender);
 
             var result = await dispatcher.DispatchAsync("tenant-a", "store-1", 7);
 
             Assert.True(result);
             Assert.Equal("Sent", outbox.LastStatus);
+            Assert.Equal("Garment Processing Instructions – Order ORD-7", sender.Subject);
             Assert.Contains("ORD-7", sender.Body);
             Assert.Contains("store-1", sender.Body);
             Assert.Contains("Loose button", sender.Body);
@@ -70,7 +111,7 @@ namespace LMS.Master.WebApi.Tests
         {
             var outbox = CreateOutbox();
             var sender = new FakeEmailSender { Exception = new SmtpException("password must not be persisted") };
-            var dispatcher = CreateDispatcher(outbox, new FakeStoreConfigurationProvider("{\"StoreAdminEmail\":\"admin@example.test\"}"), sender);
+            var dispatcher = CreateDispatcher(outbox, new FakeStoreConfigurationProvider("{\"ProcessingTeamEmail\":\"processing@example.test\"}"), sender);
 
             var result = await dispatcher.DispatchAsync("tenant-a", "store-1", 7);
 
@@ -83,7 +124,7 @@ namespace LMS.Master.WebApi.Tests
         public async Task DispatchAsync_UsesClaimedTenantAndStoreForConfigurationAndData()
         {
             var outbox = CreateOutbox();
-            var configuration = new FakeStoreConfigurationProvider("{\"StoreManagerEmail\":\"manager@example.test\"}");
+            var configuration = new FakeStoreConfigurationProvider("{\"ProcessingTeamEmail\":\"processing@example.test\"}");
             var data = new FakeInspectionDataReader();
             var dispatcher = new InspectionNotificationDispatcher(outbox, configuration, data, new FakeEmailSender());
 
@@ -101,7 +142,7 @@ namespace LMS.Master.WebApi.Tests
             var outbox = CreateOutbox();
             outbox.ClaimResult = null;
             var sender = new FakeEmailSender();
-            var dispatcher = CreateDispatcher(outbox, new FakeStoreConfigurationProvider("{\"StoreAdminEmail\":\"admin@example.test\"}"), sender);
+            var dispatcher = CreateDispatcher(outbox, new FakeStoreConfigurationProvider("{\"ProcessingTeamEmail\":\"processing@example.test\"}"), sender);
 
             var result = await dispatcher.DispatchAsync("tenant-a", "store-1", 7);
 
@@ -115,12 +156,14 @@ namespace LMS.Master.WebApi.Tests
         public async Task DispatchAsync_Success_UsesInspectionStatusWithCurrentToken()
         {
             var outbox = CreateOutbox();
-            var dispatcher = CreateDispatcher(outbox, new FakeStoreConfigurationProvider("{\"StoreAdminEmail\":\"admin@example.test\"}"), new FakeEmailSender());
+            var logger = new TestLogger<InspectionNotificationDispatcher>();
+            var dispatcher = CreateDispatcher(outbox, new FakeStoreConfigurationProvider("{\"ProcessingTeamEmail\":\"processing@example.test\"}"), new FakeEmailSender(), logger: logger);
 
             Assert.True(await dispatcher.DispatchAsync("tenant-a", "store-1", 7));
             Assert.Equal("claim-7", outbox.LastStatusToken);
             Assert.Equal(1, outbox.InspectionSentCalls);
             Assert.Equal(0, outbox.GenericSentCalls);
+            Assert.DoesNotContain(logger.Messages, x => x.Contains("AttemptedStatus: ClaimedWithoutToken", StringComparison.Ordinal));
         }
 
         [Fact]
@@ -128,12 +171,35 @@ namespace LMS.Master.WebApi.Tests
         {
             var outbox = CreateOutbox();
             var sender = new FakeEmailSender { Exception = new SmtpException("smtp failure") };
-            var dispatcher = CreateDispatcher(outbox, new FakeStoreConfigurationProvider("{\"StoreAdminEmail\":\"admin@example.test\"}"), sender);
+            var dispatcher = CreateDispatcher(outbox, new FakeStoreConfigurationProvider("{\"ProcessingTeamEmail\":\"processing@example.test\"}"), sender);
 
             Assert.False(await dispatcher.DispatchAsync("tenant-a", "store-1", 7));
             Assert.Equal("claim-7", outbox.LastStatusToken);
             Assert.Equal(1, outbox.InspectionFailedCalls);
             Assert.Equal(0, outbox.GenericFailedCalls);
+            Assert.False(string.IsNullOrWhiteSpace(outbox.LastRecipientClaimToken));
+            Assert.Null(outbox.LastRecipientRenewalToken);
+            Assert.Equal(outbox.LastRecipientClaimToken, outbox.LastRecipientFailureToken);
+            Assert.Equal(1, sender.SendCalls);
+        }
+
+        [Fact]
+        public async Task DispatchAsync_NullRecipientClaimToken_FailsClosedBeforeSmtpOrStatusUpdates()
+        {
+            var outbox = CreateOutbox();
+            outbox.ReturnRecipientClaimWithoutToken = true;
+            var sender = new FakeEmailSender();
+            var logger = new TestLogger<InspectionNotificationDispatcher>();
+            var dispatcher = CreateDispatcher(outbox, new FakeStoreConfigurationProvider("{\"ProcessingTeamEmail\":\"processing@example.test\"}"), sender, logger: logger);
+
+            Assert.False(await dispatcher.DispatchAsync("tenant-a", "store-1", 7));
+            Assert.Empty(sender.Recipients);
+            Assert.Equal(0, outbox.RecipientRenewalCalls);
+            Assert.Equal(0, outbox.RecipientSentCalls);
+            Assert.Equal(0, outbox.RecipientFailedCalls);
+            Assert.Equal(0, outbox.InspectionSentCalls);
+            Assert.Equal(0, outbox.InspectionFailedCalls);
+            Assert.Contains(logger.Messages, x => x.Contains("AttemptedStatus: ClaimedWithoutToken", StringComparison.Ordinal));
         }
 
         [Fact]
@@ -142,7 +208,7 @@ namespace LMS.Master.WebApi.Tests
             var outbox = CreateOutbox();
             outbox.StatusException = new InvalidOperationException("status update failed");
             var sender = new FakeEmailSender { Exception = new SmtpException("smtp failure") };
-            var dispatcher = CreateDispatcher(outbox, new FakeStoreConfigurationProvider("{\"StoreAdminEmail\":\"admin@example.test\"}"), sender);
+            var dispatcher = CreateDispatcher(outbox, new FakeStoreConfigurationProvider("{\"ProcessingTeamEmail\":\"processing@example.test\"}"), sender);
 
             var result = await dispatcher.DispatchAsync("tenant-a", "store-1", 7);
 
@@ -165,7 +231,7 @@ namespace LMS.Master.WebApi.Tests
         {
             var outbox = CreateOutbox();
             outbox.RecipientMaxAttempts = 1;
-            var dispatcher = CreateDispatcher(outbox, new FakeStoreConfigurationProvider("{\"StoreAdminEmail\":\"admin@example.test\"}"), new FakeEmailSender { Exception = new SmtpException("failure") });
+            var dispatcher = CreateDispatcher(outbox, new FakeStoreConfigurationProvider("{\"ProcessingTeamEmail\":\"processing@example.test\"}"), new FakeEmailSender { Exception = new SmtpException("failure") });
 
             Assert.False(await dispatcher.DispatchAsync("tenant-a", "store-1", 7));
             Assert.True(outbox.TerminalFailureCalls > 0);
@@ -175,7 +241,7 @@ namespace LMS.Master.WebApi.Tests
         [Fact]
         public async Task DispatchAsync_RejectsUnsafeInspectionLease()
         {
-            var dispatcher = CreateDispatcher(CreateOutbox(), new FakeStoreConfigurationProvider("{\"StoreAdminEmail\":\"admin@example.test\"}"), new FakeEmailSender());
+            var dispatcher = CreateDispatcher(CreateOutbox(), new FakeStoreConfigurationProvider("{\"ProcessingTeamEmail\":\"processing@example.test\"}"), new FakeEmailSender());
 
             await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => dispatcher.DispatchAsync("tenant-a", "store-1", 7, 59));
         }
@@ -186,7 +252,7 @@ namespace LMS.Master.WebApi.Tests
             var outbox = CreateOutbox();
             outbox.ParentOwnershipLost = true;
             var sender = new FakeEmailSender();
-            var dispatcher = CreateDispatcher(outbox, new FakeStoreConfigurationProvider("{\"StoreAdminEmail\":\"admin@example.test\"}"), sender);
+            var dispatcher = CreateDispatcher(outbox, new FakeStoreConfigurationProvider("{\"ProcessingTeamEmail\":\"processing@example.test\"}"), sender);
 
             Assert.False(await dispatcher.DispatchAsync("tenant-a", "store-1", 7));
             Assert.Empty(sender.Recipients);
@@ -200,7 +266,7 @@ namespace LMS.Master.WebApi.Tests
             var outbox = CreateOutbox();
             outbox.ParentOwnershipLostAfterInitialRenewal = true;
             var sender = new CancellableFakeEmailSender();
-            var dispatcher = CreateDispatcher(outbox, new FakeStoreConfigurationProvider("{\"StoreAdminEmail\":\"admin@example.test\"}"), sender, _ => TimeSpan.FromMilliseconds(1));
+            var dispatcher = CreateDispatcher(outbox, new FakeStoreConfigurationProvider("{\"ProcessingTeamEmail\":\"processing@example.test\"}"), sender, _ => TimeSpan.FromMilliseconds(1));
 
             var dispatch = dispatcher.DispatchAsync("tenant-a", "store-1", 7, 60);
             await sender.Started;
@@ -217,7 +283,7 @@ namespace LMS.Master.WebApi.Tests
             var outbox = CreateOutbox();
             outbox.RecipientOwnershipLostAfterInitialClaim = true;
             var sender = new CancellableFakeEmailSender();
-            var dispatcher = CreateDispatcher(outbox, new FakeStoreConfigurationProvider("{\"StoreAdminEmail\":\"admin@example.test\"}"), sender, _ => TimeSpan.FromMilliseconds(1));
+            var dispatcher = CreateDispatcher(outbox, new FakeStoreConfigurationProvider("{\"ProcessingTeamEmail\":\"processing@example.test\"}"), sender, _ => TimeSpan.FromMilliseconds(1));
 
             var dispatch = dispatcher.DispatchAsync("tenant-a", "store-1", 7, 60);
             await sender.Started;
@@ -234,7 +300,7 @@ namespace LMS.Master.WebApi.Tests
             var outbox = CreateOutbox();
             outbox.ParentRenewalExceptionAfterInitialRenewal = new InvalidOperationException("parent renewal failed");
             var sender = new CancellableFakeEmailSender();
-            var dispatcher = CreateDispatcher(outbox, new FakeStoreConfigurationProvider("{\"StoreAdminEmail\":\"admin@example.test\"}"), sender, _ => TimeSpan.FromMilliseconds(1));
+            var dispatcher = CreateDispatcher(outbox, new FakeStoreConfigurationProvider("{\"ProcessingTeamEmail\":\"processing@example.test\"}"), sender, _ => TimeSpan.FromMilliseconds(1));
 
             var dispatch = dispatcher.DispatchAsync("tenant-a", "store-1", 7, 60);
             await sender.Started;
@@ -251,7 +317,7 @@ namespace LMS.Master.WebApi.Tests
             var outbox = CreateOutbox();
             outbox.RecipientRenewalExceptionAfterInitialClaim = new InvalidOperationException("recipient renewal failed");
             var sender = new CancellableFakeEmailSender();
-            var dispatcher = CreateDispatcher(outbox, new FakeStoreConfigurationProvider("{\"StoreAdminEmail\":\"admin@example.test\"}"), sender, _ => TimeSpan.FromMilliseconds(1));
+            var dispatcher = CreateDispatcher(outbox, new FakeStoreConfigurationProvider("{\"ProcessingTeamEmail\":\"processing@example.test\"}"), sender, _ => TimeSpan.FromMilliseconds(1));
 
             var dispatch = dispatcher.DispatchAsync("tenant-a", "store-1", 7, 60);
             await sender.Started;
@@ -262,8 +328,40 @@ namespace LMS.Master.WebApi.Tests
             Assert.Equal(0, outbox.RecipientFailedCalls);
         }
 
-        private static InspectionNotificationDispatcher CreateDispatcher(FakeOutbox outbox, FakeStoreConfigurationProvider configuration, IMasterEmailSender sender, Func<int, TimeSpan> renewalIntervalFactory = null)
-            => new InspectionNotificationDispatcher(outbox, configuration, new FakeInspectionDataReader(), sender, renewalIntervalFactory: renewalIntervalFactory);
+        [Fact]
+        public async Task DispatchAsync_RecipientFailureUpdateLoss_LogsSafeDiagnostics()
+        {
+            var outbox = CreateOutbox();
+            outbox.RecipientFailedUpdateReturnsNull = true;
+            var logger = new TestLogger<InspectionNotificationDispatcher>();
+            var sender = new FakeEmailSender { Exception = new SmtpException("smtp failure") };
+            var dispatcher = CreateDispatcher(outbox, new FakeStoreConfigurationProvider("{\"ProcessingTeamEmail\":\"processing@example.test\"}"), sender, logger: logger);
+
+            Assert.False(await dispatcher.DispatchAsync("tenant-a", "store-1", 7));
+
+            var message = Assert.Single(logger.Messages, x => x.Contains("Inspection recipient update lost ownership.", StringComparison.Ordinal));
+            Assert.Contains("RecipientId: 1", message);
+            Assert.Contains("NotificationId: 7", message);
+            Assert.Contains("TenantName: tenant-a", message);
+            Assert.Contains("StoreCode: store-1", message);
+            Assert.Contains("Status: Processing", message);
+            Assert.Contains("LeaseState: Unset", message);
+            Assert.DoesNotContain("recipient-1", message, StringComparison.Ordinal);
+            Assert.DoesNotContain("processing@example.test", message, StringComparison.Ordinal);
+        }
+
+        private static InspectionNotificationDispatcher CreateDispatcher(FakeOutbox outbox, FakeStoreConfigurationProvider configuration, IMasterEmailSender sender, Func<int, TimeSpan> renewalIntervalFactory = null, ILogger<InspectionNotificationDispatcher> logger = null)
+            => new InspectionNotificationDispatcher(outbox, configuration, new FakeInspectionDataReader(), sender, logger, renewalIntervalFactory);
+
+        private sealed class TestLogger<T> : ILogger<T>
+        {
+            public List<string> Messages { get; } = new List<string>();
+
+            public IDisposable BeginScope<TState>(TState state) => null;
+            public bool IsEnabled(LogLevel logLevel) => true;
+            public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception exception, Func<TState, Exception, string> formatter)
+                => Messages.Add(formatter(state, exception));
+        }
 
         private static FakeOutbox CreateOutbox()
             => new FakeOutbox(new NotificationOutboxDto
@@ -295,10 +393,17 @@ namespace LMS.Master.WebApi.Tests
             public int RecipientMaxAttempts { get; set; } = 3;
             public int TerminalFailureCalls { get; private set; }
             public int RecipientFailedCalls { get; private set; }
+            public int RecipientRenewalCalls { get; private set; }
+            public int RecipientSentCalls { get; private set; }
+            public string LastRecipientClaimToken { get; private set; }
+            public string LastRecipientRenewalToken { get; private set; }
+            public string LastRecipientFailureToken { get; private set; }
             public bool ParentOwnershipLostAfterInitialRenewal { get; set; }
             public bool RecipientOwnershipLostAfterInitialClaim { get; set; }
             public Exception ParentRenewalExceptionAfterInitialRenewal { get; set; }
             public Exception RecipientRenewalExceptionAfterInitialClaim { get; set; }
+            public bool RecipientFailedUpdateReturnsNull { get; set; }
+            public bool ReturnRecipientClaimWithoutToken { get; set; }
             private int _parentRenewalCalls;
             private int _recipientRenewalCalls;
             private readonly List<NotificationOutboxRecipientDto> _recipients = new List<NotificationOutboxRecipientDto>();
@@ -311,6 +416,7 @@ namespace LMS.Master.WebApi.Tests
             }
             public Task<NotificationOutboxDto> CreateOrGetAsync(string tenantName, string storeCode, NotificationOutboxCreateRequestDto request, CancellationToken cancellationToken = default) => throw new NotSupportedException();
             public Task<IReadOnlyList<long>> FindPendingInspectionIdsAsync(string tenantName, string storeCode, int batchSize, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+            public Task<IReadOnlyList<NotificationOutboxDto>> FindPendingInspectionAsync(int batchSize, CancellationToken cancellationToken = default) => throw new NotSupportedException();
             public Task<NotificationOutboxDto> ClaimInspectionAsync(string tenantName, string storeCode, long id, int leaseSeconds, CancellationToken cancellationToken = default)
             {
                 InspectionClaimCalls++;
@@ -343,10 +449,14 @@ namespace LMS.Master.WebApi.Tests
                 var recipient = _recipients.SingleOrDefault(x => x.Id == recipientId && x.Status != "Sent");
                 if (recipient == null) return Task.FromResult<NotificationOutboxRecipientDto>(null);
                 recipient.Status = "Processing"; recipient.AttemptCount++; recipient.ClaimToken = $"recipient-{recipient.Id}";
+                if (ReturnRecipientClaimWithoutToken) recipient.ClaimToken = null;
+                LastRecipientClaimToken = recipient.ClaimToken;
                 return Task.FromResult(recipient);
             }
             public Task<NotificationOutboxRecipientDto> RenewInspectionRecipientClaimAsync(long notificationId, string tenantName, string storeCode, long recipientId, string claimToken, int leaseSeconds, CancellationToken cancellationToken = default)
             {
+                RecipientRenewalCalls++;
+                LastRecipientRenewalToken = claimToken;
                 if (++_recipientRenewalCalls > 0)
                 {
                     if (RecipientRenewalExceptionAfterInitialClaim != null) throw RecipientRenewalExceptionAfterInitialClaim;
@@ -356,6 +466,7 @@ namespace LMS.Master.WebApi.Tests
             }
             public Task<NotificationOutboxRecipientDto> MarkInspectionRecipientSentAsync(long notificationId, string tenantName, string storeCode, long recipientId, string claimToken, CancellationToken cancellationToken = default)
             {
+                RecipientSentCalls++;
                 var recipient = _recipients.SingleOrDefault(x => x.Id == recipientId && x.ClaimToken == claimToken);
                 if (recipient != null) recipient.Status = "Sent";
                 return Task.FromResult(recipient);
@@ -363,6 +474,8 @@ namespace LMS.Master.WebApi.Tests
             public Task<NotificationOutboxRecipientDto> MarkInspectionRecipientFailedAsync(long notificationId, string tenantName, string storeCode, long recipientId, string claimToken, string lastError, CancellationToken cancellationToken = default)
             {
                 RecipientFailedCalls++;
+                LastRecipientFailureToken = claimToken;
+                if (RecipientFailedUpdateReturnsNull) return Task.FromResult<NotificationOutboxRecipientDto>(null);
                 var recipient = _recipients.SingleOrDefault(x => x.Id == recipientId && x.ClaimToken == claimToken);
                 if (recipient != null)
                 {
@@ -476,12 +589,16 @@ namespace LMS.Master.WebApi.Tests
         {
             public List<string> Recipients { get; } = new List<string>();
             public string Body { get; private set; }
+            public string Subject { get; private set; }
             public Exception Exception { get; set; }
+            public int SendCalls { get; private set; }
             public Task SendAsync(string tenantName, string storeCode, string recipientEmail, string subject, string htmlBody, CancellationToken cancellationToken = default)
             {
+                SendCalls++;
                 if (Exception != null) throw Exception;
                 Recipients.Add(recipientEmail);
                 Body = htmlBody;
+                Subject = subject;
                 return Task.CompletedTask;
             }
         }
