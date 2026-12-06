@@ -91,6 +91,7 @@
         _currencyJson = "{\"resolved\":false,\"warning\":\"Currency configuration could not be loaded.\"}";
     }
 }
+
 <style>
     :root {
         --els-primary: #173B70;
@@ -1106,6 +1107,367 @@
         text-align: center;
         font-weight: 600;
         padding: 16px !important;
+    }
+
+    #customerOrderHistoryApiPanel {
+        margin-top: 16px;
+        border: 1px solid var(--els-border);
+        border-radius: 8px;
+        background: var(--els-surface);
+        color: var(--els-text);
+        overflow: hidden;
+    }
+
+    #customerOrderHistoryApiPanel[hidden] {
+        display: none;
+    }
+
+    #customerOrderHistoryApiPanel .customer-order-history-api-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 12px 14px;
+        border-bottom: 1px solid var(--els-border);
+        background: #f8fbff;
+    }
+
+    #customerOrderHistoryApiPanel .customer-order-history-api-header h3 {
+        margin: 0;
+        color: var(--els-primary-dark);
+        font-size: 15px;
+        font-weight: 700;
+    }
+
+    #customerOrderHistoryApiPanel #customerOrderHistoryApiCustomer {
+        color: var(--els-text-muted);
+        font-size: 12px;
+        font-weight: 600;
+        text-align: right;
+    }
+
+    #customerOrderHistoryApiPanel .customer-order-history-api-summary {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 10px;
+        padding: 12px 14px 0;
+    }
+
+    #customerOrderHistoryApiPanel .customer-order-history-api-summary > div {
+        min-width: 0;
+        padding: 10px 12px;
+        border: 1px solid var(--els-border);
+        border-radius: 7px;
+        background: var(--els-surface);
+    }
+
+    #customerOrderHistoryApiPanel .customer-order-history-api-summary span,
+    #customerOrderHistoryApiPanel .customer-order-history-api-summary strong {
+        display: block;
+    }
+
+    #customerOrderHistoryApiPanel .customer-order-history-api-summary span {
+        color: var(--els-text-muted);
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.02em;
+        text-transform: uppercase;
+    }
+
+    #customerOrderHistoryApiPanel .customer-order-history-api-summary strong {
+        margin-top: 4px;
+        color: var(--els-primary-dark);
+        font-size: 17px;
+        font-weight: 700;
+        line-height: 1.2;
+    }
+
+    #customerOrderHistoryApiPanel #customerOrderHistoryApiStatusTabs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 7px;
+        padding: 12px 14px 0;
+    }
+
+    #customerOrderHistoryApiPanel #customerOrderHistoryApiStatusTabs > button,
+    #customerOrderHistoryApiPanel #customerOrderHistoryApiStatusTabs > a {
+        display: inline-flex;
+        align-items: center;
+        min-height: 32px;
+        padding: 5px 10px;
+        border: 1px solid var(--els-border);
+        border-radius: 999px;
+        background: var(--els-surface);
+        color: var(--els-primary-dark);
+        font-size: 12px;
+        font-weight: 600;
+        line-height: 1.2;
+        text-decoration: none;
+        transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+
+    #customerOrderHistoryApiPanel #customerOrderHistoryApiStatusTabs > button:hover,
+    #customerOrderHistoryApiPanel #customerOrderHistoryApiStatusTabs > button:focus,
+    #customerOrderHistoryApiPanel #customerOrderHistoryApiStatusTabs > a:hover,
+    #customerOrderHistoryApiPanel #customerOrderHistoryApiStatusTabs > a:focus {
+        border-color: var(--els-primary-light);
+        background: var(--els-accent);
+        color: var(--els-primary-dark);
+        outline: none;
+    }
+
+    #customerOrderHistoryApiPanel #customerOrderHistoryApiStatusTabs > .active,
+    #customerOrderHistoryApiPanel #customerOrderHistoryApiStatusTabs > [aria-selected="true"] {
+        border-color: var(--els-primary);
+        background: var(--els-primary);
+        color: #fff;
+    }
+
+    #customerOrderHistoryApiPanel #customerOrderHistoryApiFilters {
+        display: grid;
+        grid-template-columns: minmax(180px, 2fr) repeat(3, minmax(130px, 1fr));
+        gap: 8px;
+        align-items: center;
+        padding: 12px 14px;
+    }
+
+    #customerOrderHistoryApiPanel #customerOrderHistoryApiFilters input,
+    #customerOrderHistoryApiPanel #customerOrderHistoryApiFilters select {
+        width: 100%;
+        min-width: 0;
+        height: 36px;
+        padding: 6px 9px;
+        border: 1px solid var(--els-border);
+        border-radius: 5px;
+        background: var(--els-surface);
+        color: var(--els-text);
+        font-size: 13px;
+    }
+
+    #customerOrderHistoryApiPanel #customerOrderHistoryApiFilters input:focus,
+    #customerOrderHistoryApiPanel #customerOrderHistoryApiFilters select:focus {
+        border-color: var(--els-primary-light);
+        box-shadow: 0 0 0 2px rgba(40, 120, 200, 0.12);
+        outline: none;
+    }
+
+    #customerOrderHistoryApiPanel #customerOrderHistoryApiOrders {
+        min-height: 96px;
+        margin: 0 14px;
+        display: grid;
+        gap: 8px;
+    }
+
+    #customerOrderHistoryApiPanel .customer-history-api-message {
+        padding: 18px;
+        border: 1px solid var(--els-border);
+        border-radius: 6px;
+        color: var(--els-text-muted);
+        text-align: center;
+        font-weight: 600;
+    }
+
+    #customerOrderHistoryApiPanel .customer-history-api-message-error {
+        color: #b42318;
+        background: #fff5f4;
+    }
+
+    #customerOrderHistoryApiPanel .customer-history-api-order {
+        border: 1px solid var(--els-border);
+        border-radius: 7px;
+        background: var(--els-surface);
+        overflow: hidden;
+    }
+
+    #customerOrderHistoryApiPanel .customer-history-api-order summary {
+        display: grid;
+        grid-template-columns: minmax(0, 1.4fr) minmax(100px, .7fr) minmax(120px, .8fr);
+        gap: 10px;
+        align-items: center;
+        padding: 11px 13px;
+        cursor: pointer;
+        list-style-position: inside;
+        color: var(--els-text);
+        font-size: 13px;
+        font-weight: 700;
+    }
+
+    #customerOrderHistoryApiPanel .customer-history-api-order summary::-webkit-details-marker {
+        color: var(--els-primary);
+    }
+
+    #customerOrderHistoryApiPanel .customer-history-api-order summary span:nth-child(2) {
+        color: var(--els-primary-dark);
+    }
+
+    #customerOrderHistoryApiPanel .customer-history-api-order summary span:last-child {
+        color: var(--els-text-muted);
+        font-size: 12px;
+        font-weight: 600;
+        text-align: right;
+    }
+
+    #customerOrderHistoryApiPanel .customer-history-api-order summary a {
+        color: var(--els-primary-dark);
+        text-decoration: none;
+    }
+
+    #customerOrderHistoryApiPanel .customer-history-api-order summary small {
+        display: block;
+        margin-top: 3px;
+        color: var(--els-text-muted);
+        font-size: 11px;
+        font-weight: 600;
+    }
+
+    #customerOrderHistoryApiPanel .customer-history-api-order summary a:hover {
+        text-decoration: underline;
+    }
+
+    #customerOrderHistoryApiPanel .customer-history-api-order-details {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 8px;
+        padding: 0 13px 13px 33px;
+        border-top: 1px solid var(--els-border);
+        background: #fbfdff;
+    }
+
+    #customerOrderHistoryApiPanel .customer-history-api-order-details > div {
+        min-width: 0;
+        padding-top: 9px;
+    }
+
+    #customerOrderHistoryApiPanel .customer-history-api-order-details span,
+    #customerOrderHistoryApiPanel .customer-history-api-order-details strong {
+        display: block;
+    }
+
+    #customerOrderHistoryApiPanel .customer-history-api-order-details span {
+        color: var(--els-text-muted);
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: .03em;
+        text-transform: uppercase;
+    }
+
+    #customerOrderHistoryApiPanel .customer-history-api-order-details strong {
+        margin-top: 2px;
+        color: var(--els-text);
+        font-size: 12px;
+        overflow-wrap: anywhere;
+    }
+
+    #customerOrderHistoryApiPanel #customerOrderHistoryApiPagination {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        min-height: 48px;
+        padding: 10px 14px;
+        color: var(--els-text-muted);
+        font-size: 12px;
+    }
+
+    #customerOrderHistoryApiPanel #customerOrderHistoryApiPagination button,
+    #customerOrderHistoryApiPanel #customerOrderHistoryApiPagination a {
+        min-height: 30px;
+        padding: 5px 10px;
+        border: 1px solid var(--els-border);
+        border-radius: 5px;
+        background: var(--els-surface);
+        color: var(--els-primary-dark);
+        font-size: 12px;
+        font-weight: 600;
+        text-decoration: none;
+    }
+
+    #customerOrderHistoryApiPanel #customerOrderHistoryApiPagination button:hover,
+    #customerOrderHistoryApiPanel #customerOrderHistoryApiPagination button:focus,
+    #customerOrderHistoryApiPanel #customerOrderHistoryApiPagination a:hover,
+    #customerOrderHistoryApiPanel #customerOrderHistoryApiPagination a:focus {
+        border-color: var(--els-primary-light);
+        background: var(--els-accent);
+        outline: none;
+    }
+
+    @@media (max-width: 900px) {
+        #customerOrderHistoryApiPanel .customer-order-history-api-summary {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        #customerOrderHistoryApiPanel #customerOrderHistoryApiFilters {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        #customerOrderHistoryApiPanel #customerOrderHistoryApiFilters input[type="search"] {
+            grid-column: 1 / -1;
+        }
+    }
+
+    @@media (max-width: 600px) {
+        #customerOrderHistoryApiPanel .customer-order-history-api-header {
+            align-items: flex-start;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        #customerOrderHistoryApiPanel #customerOrderHistoryApiCustomer {
+            text-align: left;
+        }
+
+        #customerOrderHistoryApiPanel .customer-order-history-api-summary {
+            gap: 7px;
+            padding: 10px 10px 0;
+        }
+
+        #customerOrderHistoryApiPanel .customer-order-history-api-summary > div {
+            padding: 8px 9px;
+        }
+
+        #customerOrderHistoryApiPanel .customer-order-history-api-summary span {
+            font-size: 10px;
+        }
+
+        #customerOrderHistoryApiPanel .customer-order-history-api-summary strong {
+            font-size: 14px;
+        }
+
+        #customerOrderHistoryApiPanel #customerOrderHistoryApiStatusTabs,
+        #customerOrderHistoryApiPanel #customerOrderHistoryApiFilters {
+            padding-left: 10px;
+            padding-right: 10px;
+        }
+
+        #customerOrderHistoryApiPanel #customerOrderHistoryApiFilters {
+            grid-template-columns: 1fr;
+        }
+
+        #customerOrderHistoryApiPanel #customerOrderHistoryApiFilters input[type="search"] {
+            grid-column: auto;
+        }
+
+        #customerOrderHistoryApiPanel #customerOrderHistoryApiOrders {
+            margin: 0 10px;
+        }
+
+        #customerOrderHistoryApiPanel .customer-history-api-order summary {
+            grid-template-columns: minmax(0, 1fr) minmax(100px, .7fr);
+        }
+
+        #customerOrderHistoryApiPanel .customer-history-api-order summary span:last-child {
+            grid-column: 2;
+        }
+
+        #customerOrderHistoryApiPanel .customer-history-api-order-details {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        #customerOrderHistoryApiPanel #customerOrderHistoryApiPagination {
+            align-items: stretch;
+            flex-direction: column;
+            padding: 10px;
+        }
     }
 
     .autocomplete-items {
@@ -3127,6 +3489,32 @@
                 </div>
             }
 
+            <div id="customerOrderHistoryApiPanel" class="customer-order-history-api-panel" hidden aria-live="polite">
+                    <div class="customer-order-history-api-header">
+                        <h3>Customer Order History</h3>
+                        <span id="customerOrderHistoryApiCustomer"></span>
+                    </div>
+                    <div id="customerOrderHistoryApiSummary" class="customer-order-history-api-summary">
+                        <div><span>Total Orders</span><strong id="customerOrderHistoryApiTotalOrders">0</strong></div>
+                        <div><span>Total Spent</span><strong id="customerOrderHistoryApiTotalSpent">-</strong></div>
+                        <div><span>Pending Balance</span><strong id="customerOrderHistoryApiPendingBalance">-</strong></div>
+                        <div><span>Delivered Orders</span><strong id="customerOrderHistoryApiDeliveredOrders">0</strong></div>
+                    </div>
+                    <nav id="customerOrderHistoryApiStatusTabs" aria-label="Customer order history status"></nav>
+                    <div id="customerOrderHistoryApiFilters">
+                        <input id="customerOrderHistoryApiSearch" type="search" placeholder="Search order or invoice" aria-label="Search order or invoice" />
+                        <input id="customerOrderHistoryApiFromDate" type="date" aria-label="From date" />
+                        <input id="customerOrderHistoryApiToDate" type="date" aria-label="To date" />
+                        <select id="customerOrderHistoryApiPageSize" aria-label="Orders per page">
+                            <option value="10">10 per page</option>
+                            <option value="20">20 per page</option>
+                            <option value="50">50 per page</option>
+                        </select>
+                    </div>
+                    <div id="customerOrderHistoryApiOrders" role="region" aria-label="Customer orders"></div>
+                    <div id="customerOrderHistoryApiPagination" aria-label="Customer order history pagination"></div>
+            </div>
+
             @if (!isAdminUser)
             {
                 <div id="dashboardEditCustomerModal" class="modal fade" tabindex="-1" role="dialog" aria-labelledby="dashboardEditCustomerModalLabel">
@@ -3810,7 +4198,9 @@
             return;
         }
 
-        panel.style.display = "block";
+        if (window.customerOrderHistoryApiActive !== true) {
+            panel.style.display = "block";
+        }
         body.innerHTML = "<tr><td colspan='9' class='customer-orders-state'>" + escapeHtml(message || "No orders found.") + "</td></tr>";
     }
 
@@ -4141,6 +4531,10 @@
     }
 
     function renderCustomerOrdersRows(customerName, customerCode, orders) {
+        if (window.customerOrderHistoryApiActive === true) {
+            return;
+        }
+
         var panel = document.getElementById("customerOrdersPanel");
         var header = document.getElementById("customerOrdersHeader");
         var body = document.getElementById("customerOrdersBody");
@@ -5274,6 +5668,7 @@ document.addEventListener("click", function (e)
         var searchInput = document.getElementById("searchCustomers");
         var invoiceInput = document.getElementById("searchInvoiceText");
         var customerSearchGoBtn = document.getElementById("customerSearchGoBtn");
+        var suppressCustomerSearchInputChange = false;
         var invoiceSearchGoBtn = document.getElementById("invoiceSearchGoBtn");
         var invoiceOpenWorkflowBtn = document.getElementById("invoiceOpenWorkflowBtn");
         var invoicePreviewClearBtn = document.getElementById("invoicePreviewClearBtn");
@@ -5576,7 +5971,15 @@ document.addEventListener("click", function (e)
         }
 
         if (customerSearchGoBtn) {
-            customerSearchGoBtn.addEventListener("click", executeCustomerSearch);
+            customerSearchGoBtn.addEventListener("click", function (event) {
+                event.preventDefault();
+                event.stopPropagation();
+                suppressCustomerSearchInputChange = true;
+                executeCustomerSearch();
+                window.setTimeout(function () {
+                    suppressCustomerSearchInputChange = false;
+                }, 0);
+            });
         }
 
         if (invoiceSearchGoBtn) {
@@ -5926,6 +6329,11 @@ document.addEventListener("click", function (e)
 
         if (searchInput) {
             searchInput.addEventListener("change", function () {
+                if (suppressCustomerSearchInputChange) {
+                    suppressCustomerSearchInputChange = false;
+                    return;
+                }
+
                 var selectedValue = (searchInput.value || "").trim();
                 if (!selectedValue) {
                     return;
@@ -6279,4 +6687,359 @@ document.addEventListener("click", function (e)
             initializeAdminInsights();
         }
     }
+
+    (function initializeCustomerOrderHistoryApi() {
+        var panel = document.getElementById("customerOrderHistoryApiPanel");
+        if (!panel || !window.jQuery || typeof selectedDashboardCustomer === "undefined") {
+            return;
+        }
+
+        var request = null;
+        var requestSequence = 0;
+        var selectionPollHandle = null;
+        var state = {
+            name: "",
+            code: "",
+            page: 1,
+            pageSize: 10,
+            status: "",
+            searchText: "",
+            fromDate: "",
+            toDate: "",
+            totalPages: 0
+        };
+
+        window.customerOrderHistoryApiActive = false;
+
+        function apiSetHistoryVisibility(showApiPanel) {
+            var legacyPanel = document.getElementById("customerOrdersPanel");
+            window.customerOrderHistoryApiActive = showApiPanel;
+            if (legacyPanel) {
+                legacyPanel.style.display = showApiPanel ? "none" : "block";
+            }
+            panel.hidden = !showApiPanel;
+        }
+
+        function apiRestoreLegacyHistory() {
+            apiSetHistoryVisibility(false);
+            if (typeof renderCustomerOrdersRows !== "function" || !selectedDashboardCustomer || !selectedDashboardCustomer.code) {
+                return;
+            }
+
+            renderCustomerOrdersRows(
+                selectedDashboardCustomer.name,
+                selectedDashboardCustomer.code,
+                Array.isArray(selectedDashboardCustomer.filteredOrders) && selectedDashboardCustomer.filteredOrders.length
+                    ? selectedDashboardCustomer.filteredOrders
+                    : selectedDashboardCustomer.orders);
+        }
+
+        function apiText(value) {
+            return value == null ? "" : String(value);
+        }
+
+        function apiEscape(value) {
+            return typeof escapeHtml === "function" ? escapeHtml(apiText(value)) : apiText(value)
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#39;");
+        }
+
+        function apiNumber(value) {
+            var number = Number(value);
+            return Number.isFinite(number) ? number : 0;
+        }
+
+        function apiCurrency(value) {
+            return typeof formatCurrency === "function" ? formatCurrency(apiNumber(value)) : apiNumber(value).toFixed(2);
+        }
+
+        function apiValue(object, upperName, lowerName) {
+            return object && object[upperName] != null ? object[upperName] : object && object[lowerName];
+        }
+
+        function apiSetMessage(message, isError) {
+            var orders = panel.querySelector("#customerOrderHistoryApiOrders");
+            if (orders) {
+                orders.innerHTML = "<div class='customer-history-api-message" + (isError ? " customer-history-api-message-error" : "") + "' role='status'>"
+                    + apiEscape(message) + "</div>";
+            }
+        }
+
+        function apiSetSummary(summary) {
+            if (!summary || typeof summary !== "object") {
+                throw new Error("Customer order history summary is missing.");
+            }
+
+            var values = {
+                "#customerOrderHistoryApiTotalOrders": apiValue(summary, "TotalOrders", "totalOrders") || 0,
+                "#customerOrderHistoryApiTotalSpent": apiCurrency(apiValue(summary, "TotalSpent", "totalSpent")),
+                "#customerOrderHistoryApiPendingBalance": apiCurrency(apiValue(summary, "PendingBalance", "pendingBalance")),
+                "#customerOrderHistoryApiDeliveredOrders": apiValue(summary, "DeliveredOrders", "deliveredOrders") || 0
+            };
+
+            Object.keys(values).forEach(function (selector) {
+                var element = panel.querySelector(selector);
+                if (element) element.textContent = apiText(values[selector]);
+            });
+        }
+
+        function apiSetTabs(statusCounts) {
+            var tabs = panel.querySelector("#customerOrderHistoryApiStatusTabs");
+            if (!tabs) return;
+
+            if (!Array.isArray(statusCounts)) {
+                throw new Error("Customer order history status counts are missing.");
+            }
+
+            var counts = Array.isArray(statusCounts) ? statusCounts : [];
+            var knownStatuses = ["Received", "Processing", "Ready", "Delivered", "Cancelled"];
+            var countMap = {};
+            counts.forEach(function (item) {
+                var status = apiText(apiValue(item, "Status", "status")).trim();
+                countMap[status.toLowerCase()] = apiNumber(apiValue(item, "Count", "count"));
+            });
+            var total = counts.reduce(function (sum, item) {
+                return sum + apiNumber(apiValue(item, "Count", "count"));
+            }, 0);
+            var all = [{ Status: "", Count: total }].concat(knownStatuses.map(function (status) {
+                return { Status: status, Count: countMap[status.toLowerCase()] || 0 };
+            }));
+            tabs.innerHTML = all.map(function (item) {
+                var status = apiText(apiValue(item, "Status", "status"));
+                var count = apiNumber(apiValue(item, "Count", "count"));
+                var active = state.status.toLowerCase() === status.toLowerCase();
+                return "<button type='button' class='customer-history-api-status-tab" + (active ? " active" : "") + "' data-customer-history-status='"
+                    + apiEscape(status) + "' aria-selected='" + (active ? "true" : "false") + "'>"
+                    + apiEscape(status || "All") + " (" + apiEscape(count) + ")</button>";
+            }).join("");
+        }
+
+        function apiDate(order) {
+            var raw = apiText(apiValue(order, "CreatedDate", "createdDate"));
+            if (!raw) return "-";
+            var parsed = new Date(raw);
+            if (isNaN(parsed.getTime())) return raw.replace("T", " ").substring(0, 16);
+
+            var configuredTimeZone = apiText(window.__storeTimeZoneIana || "").trim();
+            try {
+                return new Intl.DateTimeFormat(undefined, {
+                    timeZone: configuredTimeZone || undefined,
+                    year: "numeric",
+                    month: "short",
+                    day: "2-digit",
+                    hour: "2-digit",
+                    minute: "2-digit"
+                }).format(parsed);
+            } catch (_) {
+                return parsed.toLocaleString();
+            }
+        }
+
+        function apiItems(order) {
+            var items = apiValue(order, "Items", "items");
+            if (Array.isArray(items)) return items;
+
+            var raw = apiValue(order, "OrderItemsJson", "orderItemsJson");
+            if (!raw) return [];
+            try {
+                var parsed = JSON.parse(raw);
+                return Array.isArray(parsed) ? parsed : (parsed && Array.isArray(parsed.Items) ? parsed.Items : []);
+            } catch (_) {
+                return [];
+            }
+        }
+
+        function apiGarments(order) {
+            var groups = {};
+            apiItems(order).forEach(function (item) {
+                var name = apiText(apiValue(item, "ItemName", "itemName")).trim() || "Garment";
+                var key = name.toLowerCase();
+                if (!groups[key]) groups[key] = { name: name, quantity: 0 };
+                groups[key].quantity += Math.max(1, apiNumber(apiValue(item, "Quantity", "quantity")));
+            });
+
+            var names = Object.keys(groups).map(function (key) {
+                return apiEscape(groups[key].name) + " ×" + apiEscape(groups[key].quantity);
+            });
+            return names.length ? names.join(", ") : "-";
+        }
+
+        function apiRenderOrders(orders) {
+            var container = panel.querySelector("#customerOrderHistoryApiOrders");
+            if (!container) return;
+            if (!orders.length) {
+                apiSetMessage("No orders found for this customer.");
+                return;
+            }
+
+            container.innerHTML = orders.map(function (order) {
+                var orderNo = apiText(apiValue(order, "OrderNo", "orderNo"));
+                var invoiceNo = apiText(apiValue(order, "InvoiceNo", "invoiceNo"));
+                var status = apiText(apiValue(order, "Status", "status")) || "Received";
+                var created = apiDate(order);
+                var total = apiNumber(apiValue(order, "TotalAmount", "totalAmount"));
+                var paid = apiNumber(apiValue(order, "PaidNow", "paidNow"));
+                var pending = apiNumber(apiValue(order, "PendingAmount", "pendingAmount"));
+                var pieces = apiNumber(apiValue(order, "TotalPieces", "totalPieces"));
+                var detailId = "customer-history-api-details-" + Math.random().toString(36).slice(2);
+                var workflowUrl = '@Url.Action("OrderWorkflow", "Customer")?searchText=' + encodeURIComponent(orderNo || invoiceNo);
+
+                return "<details class='customer-history-api-order' data-customer-history-order='1'>"
+                    + "<summary><span><a href='" + apiEscape(workflowUrl) + "'>" + apiEscape(orderNo || "-") + "</a><small>Invoice: "
+                    + apiEscape(invoiceNo || "-") + "</small></span><span>" + apiEscape(created || "-") + "</span><span>"
+                    + apiEscape(status) + "</span></summary>"
+                    + "<div id='" + detailId + "' class='customer-history-api-order-details'>"
+                    + "<div><span>Invoice</span><strong>" + apiEscape(invoiceNo || "-") + "</strong></div>"
+                    + "<div><span>Date</span><strong>" + apiEscape(created || "-") + "</strong></div>"
+                    + "<div><span>Garments</span><strong>" + apiGarments(order) + "</strong></div>"
+                    + "<div><span>Pieces</span><strong>" + apiEscape(pieces) + "</strong></div>"
+                    + "<div><span>Total</span><strong>" + apiEscape(apiCurrency(total)) + "</strong></div>"
+                    + "<div><span>Paid</span><strong>" + apiEscape(apiCurrency(paid)) + "</strong></div>"
+                    + "<div><span>Pending</span><strong>" + apiEscape(apiCurrency(pending)) + "</strong></div>"
+                    + "</div></details>";
+            }).join("");
+        }
+
+        function apiSetPagination(response) {
+            var pagination = panel.querySelector("#customerOrderHistoryApiPagination");
+            if (!pagination) return;
+
+            if (!response || response.Page == null && response.page == null
+                || response.TotalCount == null && response.totalCount == null
+                || response.TotalPages == null && response.totalPages == null) {
+                throw new Error("Customer order history pagination is missing.");
+            }
+            var page = apiNumber(apiValue(response, "Page", "page")) || 1;
+            var totalPages = apiNumber(apiValue(response, "TotalPages", "totalPages"));
+            var totalCount = apiNumber(apiValue(response, "TotalCount", "totalCount"));
+            state.totalPages = totalPages;
+            pagination.innerHTML = "<span>" + apiEscape(totalCount) + " orders</span><span>Page " + apiEscape(page) + " of " + apiEscape(totalPages || 1) + "</span>"
+                + "<span><button type='button' data-customer-history-page='prev' " + (page <= 1 ? "disabled" : "") + ">Previous</button> "
+                + "<button type='button' data-customer-history-page='next' " + (!totalPages || page >= totalPages ? "disabled" : "") + ">Next</button></span>";
+        }
+
+        function apiLoad(resetPage) {
+            if (!state.code) {
+                apiSetHistoryVisibility(false);
+                return;
+            }
+            if (resetPage) state.page = 1;
+            var sequence = ++requestSequence;
+            if (request && request.readyState !== 4) request.abort();
+            apiSetHistoryVisibility(true);
+            apiSetMessage("Loading customer order history...");
+
+            request = $.ajax({
+                type: "GET",
+                url: '@Url.Action("GetCustomerOrderHistory", "Dashboard")',
+                data: {
+                    custCode: state.code,
+                    page: state.page,
+                    pageSize: state.pageSize,
+                    status: state.status,
+                    searchText: state.searchText,
+                    fromDate: state.fromDate,
+                    toDate: state.toDate
+                },
+                success: function (response) {
+                    if (sequence !== requestSequence || state.code !== apiText(selectedDashboardCustomer.code).trim()) return;
+                    if (!response || response.success !== true
+                        || apiText(response.customerCode || response.CustomerCode).trim().toLowerCase() !== state.code.toLowerCase()
+                        || (!Array.isArray(response.orders) && !Array.isArray(response.Orders))) {
+                        apiRestoreLegacyHistory();
+                        return;
+                    }
+
+                    try {
+                        apiSetHistoryVisibility(true);
+                        var summary = response.summary || response.Summary;
+                        var statusCounts = response.statusCounts || response.StatusCounts;
+                        var orders = Array.isArray(response.orders) ? response.orders : response.Orders;
+                        apiSetSummary(summary);
+                        apiSetTabs(statusCounts);
+                        apiRenderOrders(orders);
+                        apiSetPagination(response);
+                    } catch (_) {
+                        if (window.console && typeof window.console.error === "function") {
+                            window.console.error("[CustomerOrderHistoryAPI] renderer failed", _ && _.message ? _.message : "unknown error");
+                        }
+                        apiRestoreLegacyHistory();
+                    }
+                },
+                error: function (xhr, status) {
+                    if (status === "abort" || sequence !== requestSequence) return;
+                    apiRestoreLegacyHistory();
+                }
+            });
+        }
+
+        function apiSyncSelection() {
+            var selected = selectedDashboardCustomer || {};
+            var name = apiText(selected.name).trim();
+            var code = apiText(selected.code).trim();
+            if (name === state.name && code === state.code) return;
+            state.name = name;
+            state.code = code;
+            state.page = 1;
+            state.status = "";
+            state.searchText = "";
+            state.fromDate = "";
+            state.toDate = "";
+            if (!code) {
+                if (request && request.readyState !== 4) request.abort();
+                requestSequence++;
+                apiSetHistoryVisibility(false);
+                return;
+            }
+            var customerLabel = panel.querySelector("#customerOrderHistoryApiCustomer");
+            if (customerLabel) customerLabel.textContent = name + " (" + code + ")";
+            apiLoad(true);
+        }
+
+        panel.addEventListener("click", function (event) {
+            var statusTab = event.target.closest("[data-customer-history-status]");
+            var pageButton = event.target.closest("[data-customer-history-page]");
+            if (statusTab && panel.contains(statusTab)) {
+                state.status = statusTab.getAttribute("data-customer-history-status") || "";
+                apiLoad(true);
+                return;
+            }
+            if (pageButton && panel.contains(pageButton) && !pageButton.disabled) {
+                state.page += pageButton.getAttribute("data-customer-history-page") === "next" ? 1 : -1;
+                apiLoad(false);
+            }
+        });
+
+        panel.addEventListener("change", function (event) {
+            if (event.target.id === "customerOrderHistoryApiPageSize") {
+                state.pageSize = Number(event.target.value) || 10;
+                apiLoad(true);
+            } else if (event.target.id === "customerOrderHistoryApiFromDate") {
+                state.fromDate = event.target.value || "";
+                apiLoad(true);
+            } else if (event.target.id === "customerOrderHistoryApiToDate") {
+                state.toDate = event.target.value || "";
+                apiLoad(true);
+            }
+        });
+
+        panel.addEventListener("input", function (event) {
+            if (event.target.id !== "customerOrderHistoryApiSearch") return;
+            state.searchText = event.target.value || "";
+        });
+
+        panel.addEventListener("keydown", function (event) {
+            if (event.target.id === "customerOrderHistoryApiSearch" && event.key === "Enter") {
+                event.preventDefault();
+                state.searchText = event.target.value || "";
+                apiLoad(true);
+            }
+        });
+
+        apiSyncSelection();
+        selectionPollHandle = window.setInterval(apiSyncSelection, 250);
+    })();
 </script>

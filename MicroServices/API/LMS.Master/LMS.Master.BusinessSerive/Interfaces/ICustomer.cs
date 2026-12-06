@@ -1,5 +1,6 @@
 ﻿using LMS.Master.DTO;
 using LMS.Master.Utilities;
+using System;
 using System.Threading.Tasks;
 
 namespace LMS.Master.BusinessSerive.Interfaces
@@ -32,6 +33,18 @@ namespace LMS.Master.BusinessSerive.Interfaces
         Task<ActionReturnType> CreateLaundryOrder(LaundryOrderDto orderDto);
         Task<ActionReturnType> GetLaundryOrderTaxLines(string tenantName, string storeCode, string orderNo);
         Task<ActionReturnType> GetLaundryOrders(string tenantName, string storeCode, string custCode);
+        Task<bool> IsCustomerInScopeAsync(string tenantName, string storeCode, string custCode);
+        Task<ActionReturnType> GetCustomerOrderHistory(
+            string tenantName,
+            string storeCode,
+            string custCode,
+            int page = 1,
+            int pageSize = 10,
+            string status = null,
+            string searchText = null,
+            DateOnly? fromDate = null,
+            DateOnly? toDate = null,
+            string timeZoneIana = null);
         Task<ActionReturnType> GetStoreLaundryOrders(string tenantName, string storeCode, string status = null, string searchText = null);
         Task<ActionReturnType> GetStoreOrderMetrics(string tenantName, string storeCode, System.DateTime? todayStartUtc = null, System.DateTime? tomorrowStartUtc = null);
         Task<ActionReturnType> UpdateLaundryOrderStatus(string tenantName, string storeCode, string orderNo, string status);

@@ -8,6 +8,8 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text.Json;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace LMS.Master.WebApi.Controllers
@@ -18,10 +20,12 @@ namespace LMS.Master.WebApi.Controllers
     public class CustomerController : ControllerBase
     {
         private readonly ICustomer _customer;
+        private readonly IStoreConfigurationProvider _storeConfigurationProvider;
 
-        public CustomerController(ICustomer customer)
+        public CustomerController(ICustomer customer, IStoreConfigurationProvider storeConfigurationProvider = null)
         {
-            _customer = customer;
+            _customer = customer ?? throw new ArgumentNullException(nameof(customer));
+            _storeConfigurationProvider = storeConfigurationProvider;
         }
 
         /// <summary>
@@ -914,6 +918,82 @@ namespace LMS.Master.WebApi.Controllers
             return StatusCode((int)orderResult.StatusCode, orderResult.ResultSet);
         }
 
+        [HttpGet(nameof(GetCustomerOrderHistory))]
+        [ProducesResponseType(StatusCodes.Status200OK, Type = typeof(Result<CustomerOrderHistoryResponseDto>))]
+        [ProducesResponseType(StatusCodes.Status400BadRequest, Type = typeof(Result<object>))]
+        [ProducesResponseType(StatusCodes.Status404NotFound, Type = typeof(Result<object>))]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError, Type = typeof(Result<object>))]
+        public async Task<ActionResult> GetCustomerOrderHistory(
+            string tenantName,
+            string storeCode,
+            string custCode,
+            int page = 1,
+            int pageSize = 10,
+            string status = null,
+            string searchText = null,
+            DateOnly? fromDate = null,
+            DateOnly? toDate = null,
+            string timeZoneIana = null,
+            CancellationToken cancellationToken = default)
+        {
+            if (!TryResolveStrictPricingScope(tenantName, storeCode, out var scopedTenantName, out var scopedStoreCode, out var scopeValidationError, allowSuperAdmin: true))
+            {
+                return BadRequest(scopeValidationError);
+            }
+
+            var validatedCustCode = custCode?.Trim();
+            if (string.IsNullOrWhiteSpace(validatedCustCode))
+            {
+                return BadRequest("Customer code is required.");
+            }
+
+            if (!await _customer.IsCustomerInScopeAsync(scopedTenantName, scopedStoreCode, validatedCustCode))
+            {
+                return NotFound("Customer was not found in the requested store.");
+            }
+
+            if (_storeConfigurationProvider == null)
+            {
+                return StatusCode(StatusCodes.Status500InternalServerError, "Store timezone configuration is unavailable.");
+            }
+
+            string trustedTimeZoneIana;
+            try
+            {
+                var configurationJson = await _storeConfigurationProvider.GetConfigurationJsonAsync(
+                    scopedTenantName,
+                    scopedStoreCode,
+                    cancellationToken);
+
+                if (!TryGetValidTimeZoneIana(configurationJson, out trustedTimeZoneIana))
+                {
+                    return StatusCode(StatusCodes.Status500InternalServerError, "Store timezone configuration is invalid.");
+                }
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                throw;
+            }
+            catch (Exception)
+            {
+                return StatusCode(StatusCodes.Status500InternalServerError, "Store timezone configuration is unavailable.");
+            }
+
+            var historyResult = await _customer.GetCustomerOrderHistory(
+                scopedTenantName,
+                scopedStoreCode,
+                validatedCustCode,
+                page,
+                pageSize,
+                status,
+                searchText,
+                fromDate,
+                toDate,
+                trustedTimeZoneIana);
+
+            return StatusCode((int)historyResult.StatusCode, historyResult.ResultSet);
+        }
+
         [HttpGet(nameof(GetStoreOrderMetrics))]
         [ProducesResponseType(StatusCodes.Status200OK, Type = typeof(Result<StoreOrderMetricsDto>))]
         [ProducesResponseType(StatusCodes.Status500InternalServerError, Type = typeof(Result<object>))]
@@ -1140,6 +1220,54 @@ namespace LMS.Master.WebApi.Controllers
 
             validationError = null;
             return true;
+        }
+
+        private static bool TryGetValidTimeZoneIana(string configurationJson, out string timeZoneIana)
+        {
+            timeZoneIana = null;
+            if (string.IsNullOrWhiteSpace(configurationJson))
+            {
+                return false;
+            }
+
+            try
+            {
+                using var document = JsonDocument.Parse(configurationJson);
+                if (document.RootElement.ValueKind != JsonValueKind.Object)
+                {
+                    return false;
+                }
+
+                foreach (var property in document.RootElement.EnumerateObject())
+                {
+                    if (!string.Equals(property.Name, "TimeZoneIana", StringComparison.OrdinalIgnoreCase)
+                        || property.Value.ValueKind != JsonValueKind.String)
+                    {
+                        continue;
+                    }
+
+                    var candidate = property.Value.GetString()?.Trim();
+                    if (string.IsNullOrWhiteSpace(candidate))
+                    {
+                        return false;
+                    }
+
+                    _ = TimeZoneInfo.FindSystemTimeZoneById(candidate);
+                    timeZoneIana = candidate;
+                    return true;
+                }
+            }
+            catch (JsonException)
+            {
+            }
+            catch (TimeZoneNotFoundException)
+            {
+            }
+            catch (InvalidTimeZoneException)
+            {
+            }
+
+            return false;
         }
 
         private bool TryResolveStrictPricingScope(string requestedTenantName, string requestedStoreCode, out string resolvedTenantName, out string resolvedStoreCode, out string validationError, bool allowSuperAdmin = false)
