@@ -224,6 +224,22 @@ namespace LMS.Master.BusinessSerive.Services
             });
         }
 
+        public async Task<bool> IsCustomerInScopeAsync(string tenantName, string storeCode, string custCode)
+        {
+            var normalizedCustCode = custCode?.Trim();
+            var scopedCustomers = GetScopedCustomers(tenantName, storeCode);
+
+            if (string.IsNullOrWhiteSpace(normalizedCustCode) || scopedCustomers == null)
+            {
+                return false;
+            }
+
+            normalizedCustCode = normalizedCustCode.ToLowerInvariant();
+            return await scopedCustomers.AnyAsync(customer =>
+                !string.IsNullOrEmpty(customer.CustCode)
+                && customer.CustCode.Trim().ToLower() == normalizedCustCode);
+        }
+
         public async Task<ActionReturnType> GetStoreOrderMetrics(string tenantName, string storeCode, DateTime? todayStartUtc = null, DateTime? tomorrowStartUtc = null)
         {
             await EnsureLaundryOrdersTableExistsAsync();
@@ -6182,6 +6198,229 @@ SELECT
                 StatusCode = "200",
                 Orders = orders
             });
+        }
+
+        public async Task<ActionReturnType> GetCustomerOrderHistory(
+            string tenantName,
+            string storeCode,
+            string custCode,
+            int page = 1,
+            int pageSize = 10,
+            string status = null,
+            string searchText = null,
+            DateOnly? fromDate = null,
+            DateOnly? toDate = null,
+            string timeZoneIana = null)
+        {
+            await EnsureLaundryOrdersTableExistsAsync();
+
+            if (string.IsNullOrWhiteSpace(tenantName)
+                || string.IsNullOrWhiteSpace(storeCode)
+                || string.IsNullOrWhiteSpace(custCode))
+            {
+                return ActionSet.ActionReturnType(HttpStatusCode.BadRequest, new CustomerIOResponse
+                {
+                    StatusCode = "400",
+                    Message = "Invalid customer order history request."
+                });
+            }
+
+            tenantName = tenantName.Trim();
+            storeCode = storeCode.Trim();
+            custCode = custCode.Trim();
+            searchText = searchText?.Trim();
+            page = Math.Max(1, page);
+            pageSize = pageSize == 20 || pageSize == 50 ? pageSize : 10;
+
+            if (fromDate.HasValue && toDate.HasValue && fromDate.Value > toDate.Value)
+            {
+                return ActionSet.ActionReturnType(HttpStatusCode.BadRequest, new CustomerIOResponse
+                {
+                    StatusCode = "400",
+                    Message = "The order history date range is invalid."
+                });
+            }
+
+            if (!TryResolveOrderHistoryUtcRange(fromDate, toDate, timeZoneIana, out var fromUtc, out var toUtc))
+            {
+                return ActionSet.ActionReturnType(HttpStatusCode.BadRequest, new CustomerIOResponse
+                {
+                    StatusCode = "400",
+                    Message = "The order history timezone is invalid."
+                });
+            }
+
+            var filteredQuery = _masterDbContext.LaundryOrders
+                .AsNoTracking()
+                .Where(x => x.TenantName == tenantName
+                            && x.StoreCode == storeCode
+                            && x.CustCode == custCode);
+
+            if (fromUtc.HasValue)
+            {
+                filteredQuery = filteredQuery.Where(x => x.CreatedDate >= fromUtc.Value);
+            }
+
+            if (toUtc.HasValue)
+            {
+                filteredQuery = filteredQuery.Where(x => x.CreatedDate < toUtc.Value);
+            }
+
+            if (!string.IsNullOrWhiteSpace(searchText))
+            {
+                var normalizedSearch = searchText.ToLowerInvariant();
+                filteredQuery = filteredQuery.Where(x =>
+                    (!string.IsNullOrEmpty(x.OrderNo) && x.OrderNo.ToLower().Contains(normalizedSearch))
+                    || (!string.IsNullOrEmpty(x.InvoiceNo) && x.InvoiceNo.ToLower().Contains(normalizedSearch)));
+            }
+
+            var statusCounts = await filteredQuery
+                .GroupBy(x => x.Status)
+                .Select(x => new { Status = x.Key, Count = x.Count() })
+                .ToListAsync();
+
+            var summaryValues = await filteredQuery
+                .GroupBy(x => 1)
+                .Select(x => new
+                {
+                    TotalOrders = x.Count(),
+                    TotalSpent = x.Sum(y => (decimal?)y.TotalAmount) ?? 0m,
+                    PendingBalance = x.Sum(y => (decimal?)y.PendingAmount) ?? 0m,
+                    DeliveredOrders = x.Count(y => y.Status == "Delivered")
+                })
+                .FirstOrDefaultAsync();
+
+            var normalizedStatusCounts = statusCounts
+                .GroupBy(x => TryNormalizeWorkflowLifecycleStatus(x.Status, out var normalized) ? normalized : (x.Status?.Trim() ?? "Unknown"), StringComparer.OrdinalIgnoreCase)
+                .Select(x => new CustomerOrderHistoryStatusCountDto
+                {
+                    Status = x.Key,
+                    Count = x.Sum(y => y.Count)
+                })
+                .OrderBy(x => x.Status)
+                .ToList();
+
+            var pageQuery = filteredQuery;
+            if (TryNormalizeWorkflowLifecycleStatus(status, out var normalizedFilter))
+            {
+                pageQuery = normalizedFilter switch
+                {
+                    "Received" => pageQuery.Where(x => x.Status == "Received"),
+                    "Processing" => pageQuery.Where(x => x.Status == "Processing" || x.Status == "In Process"),
+                    "Ready" => pageQuery.Where(x => x.Status == "Ready" || x.Status == "Ready for Delivery"),
+                    "Delivered" => pageQuery.Where(x => x.Status == "Delivered"),
+                    _ => pageQuery
+                };
+            }
+
+            var totalCount = await pageQuery.CountAsync();
+            var orders = await pageQuery
+                .OrderByDescending(x => x.CreatedDate)
+                .ThenByDescending(x => x.Id)
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
+                .Select(x => new LaundryOrderDto
+                {
+                    TenantName = x.TenantName,
+                    StoreCode = x.StoreCode,
+                    CustCode = x.CustCode,
+                    CustomerName = x.CustomerName,
+                    OrderNo = x.OrderNo,
+                    InvoiceNo = x.InvoiceNo,
+                    ServiceType = x.ServiceType,
+                    OrderMode = x.OrderMode,
+                    WeightInKg = x.WeightInKg,
+                    RatePerKg = x.RatePerKg,
+                    OrderAmount = x.OrderAmount,
+                    SubTotal = x.SubTotal,
+                    TaxPercent = x.TaxPercent,
+                    TaxAmount = x.TaxAmount,
+                    CgstAmount = x.CgstAmount,
+                    SgstAmount = x.SgstAmount,
+                    TotalAmount = x.TotalAmount,
+                    Status = x.Status,
+                    AdvanceUsed = x.AdvanceUsed,
+                    PaidNow = x.PaidNow,
+                    PendingAmount = x.PendingAmount,
+                    NetPayable = x.NetPayable,
+                    PaymentMode = x.PaymentMode,
+                    Notes = x.Notes,
+                    CreatedDate = x.CreatedDate
+                })
+                .ToListAsync();
+
+            await PopulateOrderItemsAndTotalsAsync(tenantName, storeCode, orders);
+
+            foreach (var order in orders)
+            {
+                if (TryNormalizeWorkflowLifecycleStatus(order.Status, out var normalized))
+                {
+                    order.Status = normalized;
+                }
+            }
+
+            var totalPages = totalCount == 0 ? 0 : (int)Math.Ceiling(totalCount / (double)pageSize);
+            return ActionSet.ActionReturnType(HttpStatusCode.OK, new CustomerOrderHistoryResponseDto
+            {
+                StatusCode = "200",
+                CustCode = custCode,
+                Orders = orders,
+                Page = page,
+                PageSize = pageSize,
+                TotalCount = totalCount,
+                TotalPages = totalPages,
+                Summary = new CustomerOrderHistorySummaryDto
+                {
+                    TotalOrders = summaryValues?.TotalOrders ?? 0,
+                    TotalSpent = summaryValues?.TotalSpent ?? 0m,
+                    PendingBalance = summaryValues?.PendingBalance ?? 0m,
+                    DeliveredOrders = summaryValues?.DeliveredOrders ?? 0
+                },
+                StatusCounts = normalizedStatusCounts
+            });
+        }
+
+        private static bool TryResolveOrderHistoryUtcRange(
+            DateOnly? fromDate,
+            DateOnly? toDate,
+            string timeZoneIana,
+            out DateTime? fromUtc,
+            out DateTime? toUtc)
+        {
+            fromUtc = null;
+            toUtc = null;
+            if (!fromDate.HasValue && !toDate.HasValue)
+            {
+                return true;
+            }
+
+            TimeZoneInfo timeZone;
+            try
+            {
+                timeZone = string.IsNullOrWhiteSpace(timeZoneIana)
+                    ? TimeZoneInfo.Utc
+                    : TimeZoneInfo.FindSystemTimeZoneById(timeZoneIana.Trim());
+            }
+            catch (TimeZoneNotFoundException)
+            {
+                return false;
+            }
+            catch (InvalidTimeZoneException)
+            {
+                return false;
+            }
+
+            if (fromDate.HasValue)
+            {
+                fromUtc = TimeZoneInfo.ConvertTimeToUtc(fromDate.Value.ToDateTime(TimeOnly.MinValue), timeZone);
+            }
+
+            if (toDate.HasValue)
+            {
+                toUtc = TimeZoneInfo.ConvertTimeToUtc(toDate.Value.AddDays(1).ToDateTime(TimeOnly.MinValue), timeZone);
+            }
+
+            return true;
         }
 
         private static int ExtractTotalPieces(string notes)

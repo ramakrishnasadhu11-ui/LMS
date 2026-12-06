@@ -228,6 +228,74 @@ namespace LMSWebUI.Controllers
             return View(tenantInfoDto);
         }
 
+        [HttpGet]
+        public async Task<JsonResult> GetCustomerOrderHistory(
+            string custCode,
+            int page = 1,
+            int pageSize = 10,
+            string status = null,
+            string searchText = null,
+            string fromDate = null,
+            string toDate = null)
+        {
+            var tenantName = HttpContext.Session.GetString("TenantName")?.Trim();
+            var storeCode = HttpContext.Session.GetString("TenantStore")?.Trim();
+            var normalizedCustCode = custCode?.Trim();
+
+            if (string.IsNullOrWhiteSpace(tenantName) || string.IsNullOrWhiteSpace(storeCode))
+            {
+                return Json(new { success = false, message = "Session expired. Please log in again." });
+            }
+
+            if (string.IsNullOrWhiteSpace(normalizedCustCode))
+            {
+                return Json(new { success = false, message = "Please select a customer." });
+            }
+
+            if (!TryParseDashboardDate(fromDate, out var parsedFromDate)
+                || !TryParseDashboardDate(toDate, out var parsedToDate))
+            {
+                return Json(new { success = false, message = "The selected date range is invalid." });
+            }
+
+            try
+            {
+                var response = await _customerApi.SendRequestAsync<CustomerOrderHistoryResponseDto>(
+                    "/GetCustomerOrderHistory",
+                    new Dictionary<string, string>
+                    {
+                        { "tenantName", tenantName },
+                        { "storeCode", storeCode },
+                        { "custCode", normalizedCustCode },
+                        { "page", Math.Max(1, page).ToString(CultureInfo.InvariantCulture) },
+                        { "pageSize", pageSize.ToString(CultureInfo.InvariantCulture) },
+                        { "status", status?.Trim() ?? string.Empty },
+                        { "searchText", searchText?.Trim() ?? string.Empty },
+                        { "fromDate", parsedFromDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? string.Empty },
+                        { "toDate", parsedToDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? string.Empty }
+                    },
+                    Method.GET);
+
+                return Json(new
+                {
+                    success = true,
+                    customerCode = normalizedCustCode,
+                    response?.Summary,
+                    response?.StatusCounts,
+                    orders = response?.Orders ?? new List<LaundryOrderDto>(),
+                    page = response?.Page ?? Math.Max(1, page),
+                    pageSize = response?.PageSize ?? pageSize,
+                    totalCount = response?.TotalCount ?? 0,
+                    totalPages = response?.TotalPages ?? 0
+                });
+            }
+            catch (Exception ex)
+            {
+                _logger?.LogWarning(ex, "Customer order history request failed for the selected dashboard customer.");
+                return Json(new { success = false, message = "Unable to load customer order history." });
+            }
+        }
+
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> SwitchStore(string storeCode)
@@ -1539,6 +1607,23 @@ namespace LMSWebUI.Controllers
             }
 
             return trimmed;
+        }
+
+        private static bool TryParseDashboardDate(string value, out DateOnly? date)
+        {
+            date = null;
+            if (string.IsNullOrWhiteSpace(value))
+            {
+                return true;
+            }
+
+            if (!DateOnly.TryParseExact(value.Trim(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsed))
+            {
+                return false;
+            }
+
+            date = parsed;
+            return true;
         }
 
         private static JObject GetResultSetObject(JObject source)
