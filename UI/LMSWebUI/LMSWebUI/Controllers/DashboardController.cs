@@ -276,17 +276,53 @@ namespace LMSWebUI.Controllers
                     },
                     Method.GET);
 
+                var safePage = Math.Max(1, page);
+                var responsePage = response?.Page > 0 ? response.Page : safePage;
+                var safePageSize = Math.Max(1, response?.PageSize > 0 ? response.PageSize : pageSize);
+                var responseOrders = response?.Orders ?? new List<LaundryOrderDto>();
+                var normalizedRequestedStatus = NormalizeOrderHistoryStatusKey(status);
+                var shouldEnforceLocalStatusFilter = ShouldEnforceLocalStatusFilter(responseOrders, normalizedRequestedStatus);
+
+                if (!shouldEnforceLocalStatusFilter)
+                {
+                    return Json(new
+                    {
+                        success = true,
+                        customerCode = normalizedCustCode,
+                        response?.Summary,
+                        response?.StatusCounts,
+                        orders = responseOrders,
+                        page = responsePage,
+                        pageSize = safePageSize,
+                        totalCount = response?.TotalCount ?? responseOrders.Count,
+                        totalPages = response?.TotalPages ?? 0
+                    });
+                }
+
+                var filteredOrders = ApplyCustomerOrderHistoryStatusFilter(responseOrders, normalizedRequestedStatus);
+                var totalCount = filteredOrders.Count;
+                var totalPages = totalCount <= 0
+                    ? 0
+                    : (int)Math.Ceiling(totalCount / (double)safePageSize);
+                var effectivePage = totalPages <= 0 ? 1 : Math.Min(responsePage, totalPages);
+                var pagedOrders = totalCount <= 0
+                    ? new List<LaundryOrderDto>()
+                    : filteredOrders
+                        .Skip((effectivePage - 1) * safePageSize)
+                        .Take(safePageSize)
+                        .ToList();
+
                 return Json(new
                 {
                     success = true,
                     customerCode = normalizedCustCode,
                     response?.Summary,
                     response?.StatusCounts,
-                    orders = response?.Orders ?? new List<LaundryOrderDto>(),
-                    page = response?.Page ?? Math.Max(1, page),
-                    pageSize = response?.PageSize ?? pageSize,
-                    totalCount = response?.TotalCount ?? 0,
-                    totalPages = response?.TotalPages ?? 0
+                    orders = pagedOrders,
+                    page = effectivePage,
+                    pageSize = safePageSize,
+                    totalCount = totalCount,
+                    totalPages = totalPages
                 });
             }
             catch (Exception ex)
@@ -1624,6 +1660,61 @@ namespace LMSWebUI.Controllers
 
             date = parsed;
             return true;
+        }
+
+        private static List<LaundryOrderDto> ApplyCustomerOrderHistoryStatusFilter(IEnumerable<LaundryOrderDto> orders, string requestedStatus)
+        {
+            var source = (orders ?? Enumerable.Empty<LaundryOrderDto>()).ToList();
+            var normalizedRequestedStatus = NormalizeOrderHistoryStatusKey(requestedStatus);
+            if (string.IsNullOrWhiteSpace(normalizedRequestedStatus))
+            {
+                return source;
+            }
+
+            if (!source.Any(order => !string.IsNullOrWhiteSpace(order?.Status)))
+            {
+                return source;
+            }
+
+            return source
+                .Where(order => NormalizeOrderHistoryStatusKey(order?.Status) == normalizedRequestedStatus)
+                .ToList();
+        }
+
+        private static bool ShouldEnforceLocalStatusFilter(IEnumerable<LaundryOrderDto> orders, string normalizedRequestedStatus)
+        {
+            if (string.IsNullOrWhiteSpace(normalizedRequestedStatus))
+            {
+                return false;
+            }
+
+            var source = (orders ?? Enumerable.Empty<LaundryOrderDto>()).ToList();
+            var ordersWithStatus = source
+                .Where(order => !string.IsNullOrWhiteSpace(order?.Status))
+                .ToList();
+
+            if (ordersWithStatus.Count == 0)
+            {
+                return false;
+            }
+
+            return ordersWithStatus.Any(order => NormalizeOrderHistoryStatusKey(order?.Status) != normalizedRequestedStatus);
+        }
+
+        private static string NormalizeOrderHistoryStatusKey(string status)
+        {
+            if (string.IsNullOrWhiteSpace(status))
+            {
+                return string.Empty;
+            }
+
+            var normalized = status.Trim().ToLowerInvariant();
+            if (normalized == "cancelled" || normalized == "canceled")
+            {
+                return "canceled";
+            }
+
+            return normalized;
         }
 
         private static JObject GetResultSetObject(JObject source)

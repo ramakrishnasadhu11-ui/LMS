@@ -15,9 +15,9 @@
         max-width: 1320px;
         margin: 0 auto;
         border: 1px solid var(--els-border);
-        border-radius: 10px;
+        border-radius: 12px;
         background: var(--els-surface);
-        box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+        box-shadow: 0 8px 26px rgba(15, 23, 42, 0.08);
         overflow: hidden;
     }
 
@@ -30,7 +30,7 @@
     }
 
     .wf-body {
-        padding: 14px;
+        padding: 16px;
     }
 
     .wf-meta {
@@ -42,22 +42,33 @@
     .wf-counters {
         display: grid;
         grid-template-columns: repeat(5, minmax(120px, 1fr));
-        gap: 10px;
-        margin-bottom: 12px;
+        gap: 8px;
+        margin-bottom: 10px;
     }
 
     .wf-priority-strip {
         display: grid;
         grid-template-columns: repeat(4, minmax(140px, 1fr));
-        gap: 10px;
+        gap: 8px;
         margin-bottom: 12px;
     }
 
     .wf-priority-card {
         border: 1px solid var(--els-border);
-        border-radius: 8px;
-        padding: 10px;
+        border-radius: 10px;
+        padding: 8px 10px;
         background: var(--els-background);
+    }
+
+    .wf-priority-card.actionable {
+        cursor: pointer;
+        transition: .2s ease;
+    }
+
+    .wf-priority-card.actionable:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 6px 16px rgba(15, 23, 42, .08);
+        border-color: #b7c8df;
     }
 
     .wf-priority-label {
@@ -67,9 +78,10 @@
     }
 
     .wf-priority-value {
-        font-size: 18px;
+        font-size: 17px;
         font-weight: 700;
         color: var(--els-text);
+        line-height: 1.15;
     }
 
     .wf-priority-card.alert .wf-priority-value {
@@ -90,29 +102,97 @@
         color: #475467;
     }
 
+    .wf-attention {
+        margin: 0 0 12px;
+        border: 1px solid #f3d9b1;
+        border-radius: 10px;
+        background: #fffaf0;
+        overflow: hidden;
+    }
+
+    .wf-attention-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 12px;
+        background: #fff1d6;
+        border-bottom: 1px solid #f3d9b1;
+    }
+
+    .wf-attention-title {
+        font-weight: 700;
+        color: #8a5a00;
+        font-size: 13px;
+    }
+
+    .wf-attention-list {
+        padding: 8px 10px;
+        display: grid;
+        gap: 8px;
+    }
+
+    .wf-attention-item {
+        display: grid;
+        grid-template-columns: 1.2fr 1.4fr .9fr .7fr .8fr auto;
+        gap: 8px;
+        align-items: center;
+        background: #fff;
+        border: 1px solid #f2e5cf;
+        border-radius: 8px;
+        padding: 8px 10px;
+        font-size: 12px;
+    }
+
+    .wf-attention-item strong {
+        color: #1f4e79;
+    }
+
+    .wf-attention-item .wf-attention-aging {
+        color: #9a6700;
+        font-weight: 700;
+    }
+
+    .wf-attention-item .wf-attention-pending {
+        color: #b63838;
+        font-weight: 700;
+        text-align: right;
+    }
+
+    .wf-attention-empty {
+        color: #64748b;
+        font-size: 12px;
+        padding: 6px 2px;
+    }
+
     .wf-toolbar {
         display: flex;
         flex-wrap: wrap;
         gap: 8px;
         align-items: center;
         margin-bottom: 10px;
-        padding: 8px;
+        padding: 10px;
         border: 1px solid var(--els-border);
-        border-radius: 8px;
+        border-radius: 10px;
         background: var(--els-background);
     }
 
     .wf-tool-btn {
         border: 1px solid var(--els-border);
         border-radius: 999px;
-        padding: 5px 12px;
+        padding: 6px 12px;
         background: #fff;
         font-size: 12px;
         color: #334155;
         cursor: pointer;
+        font-weight: 600;
+        transition: .2s ease;
     }
 
-    .wf-tool-btn:hover { background: var(--els-accent); }
+    .wf-tool-btn:hover {
+        background: var(--els-accent);
+        border-color: #b7c8df;
+    }
 
     .wf-tool-btn.active {
         background: var(--els-primary);
@@ -135,9 +215,10 @@
 
     .wf-counter-card {
         border: 1px solid var(--els-border);
-        border-radius: 8px;
-        padding: 10px;
+        border-radius: 10px;
+        padding: 8px 10px;
         background: var(--els-background);
+        min-height: 62px;
     }
 
     .wf-counter-label {
@@ -147,22 +228,120 @@
     }
 
     .wf-counter-value {
-        font-size: 18px;
+        font-size: 17px;
         font-weight: 700;
         color: var(--els-text);
+        line-height: 1.2;
     }
 
     .wf-filters {
         display: grid;
-        grid-template-columns: 180px 1fr auto;
+        grid-template-columns: 180px 1fr 145px 145px auto auto;
         gap: 8px;
         margin-bottom: 12px;
         align-items: center;
+        padding: 10px;
+        border: 1px solid var(--els-border);
+        border-radius: 10px;
+        background: #fbfcfe;
+    }
+
+    .wf-filters .form-control,
+    .wf-filters .btn,
+    .wf-clear-btn {
+        min-height: 36px;
+        font-size: 12px;
+    }
+
+    .wf-filters .form-control:focus,
+    .wf-tool-btn:focus,
+    .wf-clear-btn:focus {
+        border-color: var(--els-primary-light);
+        box-shadow: 0 0 0 3px rgba(40, 120, 200, .15);
+        outline: none;
+    }
+
+    .wf-clear-btn {
+        border: 1px solid var(--els-border);
+        background: #fff;
+        color: #334155;
+        border-radius: 8px;
+        padding: 8px 12px;
+        font-size: 12px;
+        font-weight: 600;
+        transition: .2s ease;
+    }
+
+    .wf-clear-btn:hover {
+        background: var(--els-accent);
+        border-color: #b7c8df;
+    }
+
+    .wf-grid thead th:nth-child(7),
+    .wf-grid tbody td:nth-child(7),
+    .wf-grid thead th:nth-child(8),
+    .wf-grid tbody td:nth-child(8),
+    .wf-grid thead th:nth-child(9),
+    .wf-grid tbody td:nth-child(9),
+    .wf-grid thead th:nth-child(10),
+    .wf-grid tbody td:nth-child(10) {
+        text-align: right;
+    }
+
+    .wf-grid thead th:nth-child(6),
+    .wf-grid tbody td:nth-child(6),
+    .wf-grid thead th:nth-child(11),
+    .wf-grid tbody td:nth-child(11) {
+        text-align: center;
+    }
+
+    .wf-mobile-cards {
+        display: none;
+        gap: 10px;
+        margin-top: 10px;
+    }
+
+    .wf-mobile-card {
+        border: 1px solid var(--els-border);
+        border-radius: 10px;
+        background: #fff;
+        padding: 10px;
+        box-shadow: 0 2px 6px rgba(15, 23, 42, .04);
+    }
+
+    .wf-mobile-card-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 8px;
+        margin-bottom: 8px;
+    }
+
+    .wf-mobile-card-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 6px 8px;
+        font-size: 12px;
+        margin-bottom: 8px;
+    }
+
+    .wf-mobile-card-grid span {
+        color: #64748b;
+        display: block;
+        font-size: 10px;
+        text-transform: uppercase;
+        font-weight: 700;
+    }
+
+    .wf-mobile-actions {
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
     }
 
     .wf-grid-wrap {
         border: 1px solid var(--els-border);
-        border-radius: 8px;
+        border-radius: 10px;
         overflow: auto;
         max-height: 620px;
         background: var(--els-surface);
@@ -174,6 +353,7 @@
         font-size: 12px;
         border-collapse: separate;
         border-spacing: 0;
+        line-height: 1.35;
     }
 
     .wf-grid thead th {
@@ -182,13 +362,19 @@
         z-index: 2;
         background: var(--els-accent);
         white-space: nowrap;
-        padding: 10px 12px;
+        padding: 11px 12px;
         font-weight: 700;
+        letter-spacing: .01em;
     }
 
     .wf-grid tbody td {
         padding: 10px 12px;
         vertical-align: middle;
+        border-top: 1px solid #eef2f6;
+    }
+
+    .wf-grid tbody tr:hover td {
+        background: #f7fbff !important;
     }
 
     .wf-grid tbody tr:nth-child(even) td {
@@ -281,21 +467,69 @@
     }
 
     .wf-inspection-modal { display:none; position:fixed; z-index:1050; inset:0; background:rgba(15,23,42,.45); padding:5vh 12px; }
-    .wf-inspection-dialog { max-width:760px; max-height:90vh; overflow:auto; margin:0 auto; background:#fff; border-radius:10px; box-shadow:0 12px 40px rgba(15,23,42,.25); }
+    .wf-inspection-dialog { max-width:900px; max-height:90vh; overflow:auto; margin:0 auto; background:#fff; border-radius:12px; box-shadow:0 12px 40px rgba(15,23,42,.25); }
     .wf-inspection-head { display:flex; justify-content:space-between; gap:12px; padding:14px 18px; color:#fff; background:linear-gradient(90deg,var(--els-primary),var(--els-primary-dark)); }
     .wf-inspection-close { border:0; background:transparent; color:#fff; font-size:22px; cursor:pointer; }
-    .wf-inspection-body { padding:14px 18px; }
-    .wf-inspection-piece { border:1px solid var(--els-border); border-radius:8px; padding:10px; margin-bottom:10px; background:var(--els-background); }
-    .wf-inspection-piece:last-child { margin-bottom:0; }
+    .wf-inspection-body { padding:14px 18px; background:#f7fafd; }
+    .wf-inspection-summary-card { display:grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap:8px; margin-bottom:10px; }
+    .wf-inspection-summary-item { border:1px solid #d5e4f3; border-radius:10px; background:#fff; padding:8px 10px; }
+    .wf-inspection-summary-item span { display:block; font-size:10px; text-transform:uppercase; letter-spacing:.04em; color:#68809b; font-weight:700; margin-bottom:4px; }
+    .wf-inspection-summary-item strong { font-size:14px; color:#173b61; font-weight:800; }
+    .wf-inspection-piece-list { display:grid; gap:10px; }
+    .wf-inspection-piece { border:1px solid #d8e6f4; border-radius:12px; padding:10px; background:#fff; }
+    .wf-inspection-piece-head { display:flex; justify-content:space-between; align-items:flex-start; gap:8px; margin-bottom:8px; }
+    .wf-inspection-piece-id { color:#64748b; font-size:11px; margin-top:2px; }
+    .wf-inspection-piece-grid { display:grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap:7px 10px; margin-bottom:8px; }
+    .wf-inspection-label { display:block; color:#64748b; font-size:10px; text-transform:uppercase; letter-spacing:.03em; font-weight:700; margin-bottom:2px; }
+    .wf-inspection-value { color:#1e3e5f; font-size:12px; font-weight:600; word-break:break-word; }
+    .wf-inspection-result { border-radius:999px; padding:4px 10px; font-size:11px; font-weight:800; white-space:nowrap; }
+    .wf-inspection-result.pass { border:1px solid #9ed5b0; background:#ecfbf2; color:#1f7a55; }
+    .wf-inspection-result.attention { border:1px solid #f1c89d; background:#fff3e8; color:#9a4f00; }
+    .wf-inspection-defect-alert { border-color:#f0c89d; box-shadow: inset 0 0 0 1px rgba(178,95,0,.05); }
+    .wf-inspection-highlight { border:1px solid #e8d7b6; background:#fff9ef; color:#7f5300; border-radius:8px; padding:6px 8px; font-size:12px; margin-bottom:8px; }
+    .wf-inspection-photo-grid { display:grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap:8px; }
+    .wf-inspection-photo-card { border:1px solid #d7e7f7; border-radius:10px; background:linear-gradient(180deg,#f8fbff 0%, #f2f8ff 100%); padding:8px 10px; text-decoration:none; display:flex; flex-direction:column; gap:4px; }
+    .wf-inspection-photo-card span { font-size:11px; color:#2f5f8f; font-weight:700; }
+    .wf-inspection-photo-card strong { font-size:11px; color:#225f9f; text-decoration:underline; }
     .wf-inspection-muted { color:#64748b; font-style:italic; }
 
     @@media (max-width: 1100px) {
         .wf-filters {
-            grid-template-columns: 1fr;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
         }
 
         .wf-counters {
             grid-template-columns: repeat(2, minmax(120px, 1fr));
+        }
+
+        .wf-priority-strip {
+            grid-template-columns: repeat(2, minmax(120px, 1fr));
+        }
+
+        .wf-attention-item {
+            grid-template-columns: 1fr;
+            gap: 4px;
+            align-items: start;
+        }
+
+        .wf-attention-item .wf-attention-pending {
+            text-align: left;
+        }
+
+        .wf-inspection-piece-grid,
+        .wf-inspection-photo-grid,
+        .wf-inspection-summary-card {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    @@media (max-width: 860px) {
+        .wf-grid-wrap {
+            display: none;
+        }
+
+        .wf-mobile-cards {
+            display: grid;
         }
     }
 </style>
@@ -314,13 +548,32 @@
             <div id="wfCounters" class="wf-counters"></div>
 
             <div id="wfPriorityStrip" class="wf-priority-strip">
-                <div class="wf-priority-card success">
+                <div class="wf-priority-card success actionable" data-focus-target="stale" role="button" tabindex="0" aria-label="View older than 24h orders">
                     <div class="wf-priority-label">Older than 24h</div>
                     <div id="wfPriorityStale" class="wf-priority-value">0</div>
+                </div>
+                <div class="wf-priority-card actionable" data-focus-target="ready" role="button" tabindex="0" aria-label="View ready orders">
+                    <div class="wf-priority-label">Ready</div>
+                    <div id="wfPriorityReady" class="wf-priority-value">0</div>
+                </div>
+                <div class="wf-priority-card actionable" data-focus-target="open" role="button" tabindex="0" aria-label="View orders that need processing">
+                    <div class="wf-priority-label">Need Processing</div>
+                    <div id="wfPriorityOpen" class="wf-priority-value">0</div>
+                </div>
+                <div class="wf-priority-card warn actionable" data-focus-target="payment" role="button" tabindex="0" aria-label="View pending payment orders">
+                    <div class="wf-priority-label">Pending Payment</div>
+                    <div id="wfPriorityPayment" class="wf-priority-value">0</div>
                 </div>
             </div>
 
             <div id="wfPriorityInsight" class="wf-priority-insight">Focus now: Review ready and overdue orders first.</div>
+
+            <div class="wf-attention" id="wfAttentionSection">
+                <div class="wf-attention-head">
+                    <div class="wf-attention-title">Attention Required (Older than 24h)</div>
+                </div>
+                <div id="wfAttentionList" class="wf-attention-list"></div>
+            </div>
 
             <div id="wfToolbar" class="wf-toolbar">
                 <button type="button" class="wf-tool-btn active" data-focus="all">All</button>
@@ -337,7 +590,10 @@
                     <option value="">All statuses</option>
                 </select>
                 <input type="text" id="wfSearchText" class="form-control" placeholder="Search by Order No / Invoice No / Customer / Customer Code" autocomplete="off" />
+                <input type="date" id="wfFromDate" class="form-control" aria-label="From date" />
+                <input type="date" id="wfToDate" class="form-control" aria-label="To date" />
                 <button type="button" id="wfRefreshBtn" class="btn btn-primary">Refresh</button>
+                <button type="button" id="wfClearFiltersBtn" class="wf-clear-btn">Clear Filters</button>
             </div>
 
             <div class="wf-grid-wrap">
@@ -349,6 +605,7 @@
                             <th>Customer</th>
                             <th>Date (UTC)</th>
                             <th>Status</th>
+                            <th>Aging</th>
                             <th>Mode</th>
                             <th style="text-align:right;">Pieces</th>
                             <th style="text-align:right;">Amount</th>
@@ -357,10 +614,11 @@
                         </tr>
                     </thead>
                     <tbody id="wfOrdersBody">
-                        <tr><td class="wf-state" colspan="10">Loading orders...</td></tr>
+                        <tr><td class="wf-state" colspan="11">Loading orders...</td></tr>
                     </tbody>
                 </table>
             </div>
+            <div id="wfOrderCards" class="wf-mobile-cards"></div>
         </div>
     </div>
     <div id="wfInspectionModal" class="wf-inspection-modal" role="dialog" aria-modal="true" aria-labelledby="wfInspectionTitle">
@@ -405,6 +663,8 @@
         element.textContent = value ?? "";
     }
     var wfFocusMode = "all";
+    var wfLastLoadedOrders = [];
+    var wfOrderWorkflowSearchBaseUrl = '@Url.Action("OrderWorkflow", "Customer")';
     function wfEsc(v) {
         return String(v || "")
             .replace(/&/g, "&amp;")
@@ -416,7 +676,11 @@
     function wfState(message) {
         var body = wfById("wfOrdersBody");
         if (!body) return;
-        body.innerHTML = "<tr><td class='wf-state' colspan='10'>" + wfEsc(message) + "</td></tr>";
+        body.innerHTML = "<tr><td class='wf-state' colspan='11'>" + wfEsc(message) + "</td></tr>";
+        var cards = wfById("wfOrderCards");
+        if (cards) {
+            cards.innerHTML = "<div class='wf-state'>" + wfEsc(message) + "</div>";
+        }
     }
     function wfCounters(c) {
         var box = wfById("wfCounters");
@@ -773,6 +1037,117 @@
             return true;
         });
     }
+
+    function wfApplyDateRangeFilter(orders) {
+        var fromEl = wfById("wfFromDate");
+        var toEl = wfById("wfToDate");
+        var from = fromEl ? (fromEl.value || "").trim() : "";
+        var to = toEl ? (toEl.value || "").trim() : "";
+        if (!from && !to) {
+            return orders || [];
+        }
+
+        return (orders || []).filter(function (item) {
+            var raw = item && (item.CreatedDate || item.createdDate || "");
+            var dt = new Date(raw || "");
+            if (isNaN(dt.getTime())) {
+                return false;
+            }
+            var key = dt.getFullYear() + "-" + String(dt.getMonth() + 1).padStart(2, "0") + "-" + String(dt.getDate()).padStart(2, "0");
+            if (from && key < from) return false;
+            if (to && key > to) return false;
+            return true;
+        });
+    }
+
+    function wfRenderAttention(orders) {
+        var list = wfById("wfAttentionList");
+        if (!list) return;
+        var stale = (orders || []).filter(function (item) {
+            var status = String((item && (item.Status || item.status)) || "").toLowerCase();
+            var ageHours = wfHoursSince(item && (item.CreatedDate || item.createdDate || ""));
+            return ageHours >= 24 && status !== "delivered" && status !== "cancelled";
+        });
+
+        if (!stale.length) {
+            list.innerHTML = "<div class='wf-attention-empty'>No overdue orders currently require attention.</div>";
+            return;
+        }
+
+        list.innerHTML = stale.slice(0, 8).map(function (item) {
+            var orderNo = wfEsc(item.OrderNo || item.orderNo || "-");
+            var customer = wfEsc(item.CustomerName || item.customerName || "-");
+            var status = wfEsc(item.Status || item.status || "Received");
+            var ageHours = Math.floor(wfHoursSince(item.CreatedDate || item.createdDate || ""));
+            var pendingAmount = wfResolveOrderAmounts(item).pendingAmount;
+            var link = '@Url.Action("OrderWorkflow", "Customer")' + "?searchText=" + encodeURIComponent(item.OrderNo || item.orderNo || item.InvoiceNo || item.invoiceNo || "");
+            return "<div class='wf-attention-item'>"
+                + "<strong>" + orderNo + "</strong>"
+                + "<span>" + customer + "</span>"
+                + "<span><span class='wf-status-pill " + wfStatusClass(status) + "'>" + status + "</span></span>"
+                + "<span class='wf-attention-aging'>" + wfEsc(String(ageHours)) + "h</span>"
+                + "<span class='wf-attention-pending'>" + wfFormatAmount(pendingAmount) + "</span>"
+                + "<a class='btn btn-xs btn-default' href='" + wfEsc(link) + "'>Open</a>"
+                + "</div>";
+        }).join("");
+    }
+
+    function wfRenderMobileCards(orders) {
+        var host = wfById("wfOrderCards");
+        if (!host) return;
+        if (!orders || !orders.length) {
+            host.innerHTML = "<div class='wf-state'>No orders found for selected filter.</div>";
+            return;
+        }
+
+        host.innerHTML = (orders || []).map(function (o) {
+            var status = o.Status || o.status || "Received";
+            var orderNo = wfEsc(o.OrderNo || o.orderNo || "-");
+            var invoiceNo = wfEsc(o.InvoiceNo || o.invoiceNo || "-");
+            var customer = wfEsc(o.CustomerName || o.customerName || "-");
+            var created = wfEsc(String(o.CreatedDate || o.createdDate || "").replace("T", " ").substring(0, 16));
+            var ageHours = Math.floor(wfHoursSince(o.CreatedDate || o.createdDate || ""));
+            var amounts = wfResolveOrderAmounts(o);
+            var mode = String(o.OrderMode || o.orderMode || "pieces").toLowerCase();
+            var pieces = mode === "weight" ? "-" : String(wfPieces(o));
+            var link = '@Url.Action("OrderWorkflow", "Customer")' + "?searchText=" + encodeURIComponent(o.OrderNo || o.orderNo || o.InvoiceNo || o.invoiceNo || "");
+            return "<div class='wf-mobile-card'>"
+                + "<div class='wf-mobile-card-top'><div><strong>" + orderNo + "</strong><div style='color:#64748b;'>Invoice: " + invoiceNo + "</div></div><span class='wf-status-pill " + wfStatusClass(status) + "'>" + wfEsc(status) + "</span></div>"
+                + "<div class='wf-mobile-card-grid'>"
+                + "<div><span>Customer</span>" + customer + "</div>"
+                + "<div><span>Date</span>" + created + "</div>"
+                + "<div><span>Aging</span>" + (ageHours > 0 ? wfEsc(String(ageHours)) + "h" : "-") + "</div>"
+                + "<div><span>Pieces</span>" + wfEsc(pieces) + "</div>"
+                + "<div><span>Total</span>" + wfFormatAmount(amounts.totalAmount) + "</div>"
+                + "<div><span>Pending</span><strong class='" + (amounts.pendingAmount > 0 ? "wf-pending-red" : "wf-pending-green") + "'>" + wfFormatAmount(amounts.pendingAmount) + "</strong></div>"
+                + "</div>"
+                + "<div class='wf-mobile-actions'><a class='btn btn-xs btn-default' href='" + wfEsc(link) + "'>Open</a></div>"
+                + "</div>";
+        }).join("");
+    }
+
+    function wfBindPriorityCardActions() {
+        var cards = document.querySelectorAll("#wfPriorityStrip .wf-priority-card.actionable[data-focus-target]");
+        for (var i = 0; i < cards.length; i++) {
+            (function (card) {
+                function activate() {
+                    wfFocusMode = ((card.getAttribute("data-focus-target") || "all") + "").toLowerCase();
+                    wfSyncToolbarState();
+                    wfLoad();
+                }
+                card.onclick = activate;
+                card.onkeydown = function (event) {
+                    var key = (event && (event.key || event.keyCode)) || "";
+                    if (key === "Enter" || key === " " || key === 13 || key === 32) {
+                        if (event && event.preventDefault) event.preventDefault();
+                        activate();
+                        return false;
+                    }
+                    return true;
+                };
+            })(cards[i]);
+        }
+    }
     function wfBindToolbarActions() {
         var btns = document.querySelectorAll("#wfToolbar .wf-tool-btn[data-focus]");
         for (var i = 0; i < btns.length; i++) {
@@ -1036,10 +1411,6 @@
                 + "</div>";
             var normalizedStatus = String(status || "").toLowerCase();
             var ageHours = wfHoursSince(o.CreatedDate || o.createdDate || "");
-            var agingTag = "";
-            if (ageHours >= 24 && normalizedStatus !== "delivered" && normalizedStatus !== "cancelled") {
-                agingTag = "<div class='wf-aging-tag'>Aging: " + Math.floor(ageHours) + "h</div>";
-            }
             var rowClass = "";
             if (pending > 0) {
                 rowClass = "wf-row-payment";
@@ -1050,11 +1421,12 @@
             }
 
             html += "<tr class='" + rowClass + "'>"
-                + "<td>" + ordNo + "</td>"
+                + "<td><a href='" + wfEsc(wfOrderWorkflowSearchBaseUrl + "?searchText=" + encodeURIComponent(o.OrderNo || o.orderNo || o.InvoiceNo || o.invoiceNo || "")) + "'>" + ordNo + "</a></td>"
                 + "<td>" + invNo + "</td>"
                 + "<td>" + customer + topUpSummaryHtml + topUpDetailsHtml + "</td>"
-                + "<td>" + created + agingTag + "</td>"
+                + "<td>" + created + "</td>"
                 + "<td><span class='wf-status-pill " + wfStatusClass(status) + "'" + statusStyle + ">" + wfEsc(status) + "</span></td>"
+                + "<td>" + (ageHours >= 1 ? ("<span class='wf-aging-tag'>" + wfEsc(String(Math.floor(ageHours))) + "h</span>") : "-") + "</td>"
                 + "<td><span class='wf-mode-pill'>" + (mode === "weight" ? "Weight" : "Pieces") + "</span></td>"
                 + "<td style='text-align:right; font-weight:600; color:#1f4e79;'>" + wfEsc(pcs) + "</td>"
                 + "<td style='text-align:right;'>" + formatCurrency(amount) + "</td>"
@@ -1083,6 +1455,7 @@
                 return;
             }
             var orders = data.orders || [];
+            wfLastLoadedOrders = orders;
             var c = { received: 0, processing: 0, ready: 0, delivered: 0, pendingPayment: 0 };
             var p = { ready: 0, open: 0, payment: 0, stale: 0 };
             var i;
@@ -1106,8 +1479,12 @@
             }
             wfCounters(c);
             wfUpdatePriorityStrip(p);
+            wfRenderAttention(orders);
             wfSyncToolbarState();
-            wfRenderRows(wfFilterByFocus(orders));
+            var focused = wfFilterByFocus(orders);
+            var filtered = wfApplyDateRangeFilter(focused);
+            wfRenderRows(filtered);
+            wfRenderMobileCards(filtered);
         }, function (m) {
             wfCounters({});
             wfUpdatePriorityStrip({});
@@ -1205,7 +1582,28 @@
                 return true;
             };
         }
+        var fromDateInput = wfById("wfFromDate");
+        var toDateInput = wfById("wfToDate");
+        if (fromDateInput) {
+            fromDateInput.onchange = wfLoad;
+        }
+        if (toDateInput) {
+            toDateInput.onchange = wfLoad;
+        }
+        var clearFiltersBtn = wfById("wfClearFiltersBtn");
+        if (clearFiltersBtn) {
+            clearFiltersBtn.onclick = function () {
+                if (statusFilter) statusFilter.value = "";
+                if (searchInput) searchInput.value = "";
+                if (fromDateInput) fromDateInput.value = "";
+                if (toDateInput) toDateInput.value = "";
+                wfFocusMode = "all";
+                wfSyncToolbarState();
+                wfLoad();
+            };
+        }
         wfBindToolbarActions();
+        wfBindPriorityCardActions();
         wfSyncToolbarState();
         wfLoad();
     } catch (e) {
@@ -1735,7 +2133,8 @@
         window.LMSShowInspection = function (orderNo) {
             var order = (window.LMSWorkflowOrders || {})[orderNo] || {};
             var items = value(order, 'Items', 'items') || [];
-            var html = '';
+            var cardsHtml = '';
+            var pieceCount = 0;
             (Array.isArray(items) ? items : []).forEach(function (item) {
                 var details = value(item, 'PieceDetails', 'pieceDetails') || [];
                 if (!Array.isArray(details) || !details.length) {
@@ -1743,22 +2142,62 @@
                     details = hasItemDetails ? [item] : [];
                 }
                 details.forEach(function (detail, index) {
+                    var detailOrderNo = (value(detail, 'OrderNo', 'orderNo') || '').toString().trim();
+                    if (detailOrderNo && orderNo && detailOrderNo.toLowerCase() !== String(orderNo).toLowerCase()) {
+                        return;
+                    }
+                    pieceCount += 1;
                     var colour = [value(detail, 'PrimaryColor', 'primaryColor'), value(detail, 'SecondaryColor', 'secondaryColor')].filter(Boolean).join(' / ');
-                    html += '<div class="wf-inspection-piece"><strong>' + esc(value(item, 'ItemName', 'itemName') || 'Item') + ' - Piece ' + esc(value(detail, 'PieceNo', 'pieceNo') || index + 1) + '</strong>';
+                    var inspectionResult = value(detail, 'InspectionResult', 'inspectionResult');
+                    var defects = value(detail, 'ExistingDefects', 'existingDefects');
+                    var defectClass = /(^|,\s*)oil\s*marks?(,|$)/i.test(defects || '') ? ' wf-inspection-defect-alert' : '';
+                    var itemName = value(item, 'ItemName', 'itemName') || 'Item';
+                    var pieceNo = value(detail, 'PieceNo', 'pieceNo') || index + 1;
+                    cardsHtml += '<article class="wf-inspection-piece' + defectClass + '">';
+                    cardsHtml += '<header class="wf-inspection-piece-head"><div><strong>' + esc(itemName) + ' - Piece ' + esc(pieceNo) + '</strong>';
+                    if (value(detail, 'PieceId', 'pieceId')) cardsHtml += '<div class="wf-inspection-piece-id">Piece ID: ' + esc(value(detail, 'PieceId', 'pieceId')) + '</div>';
+                    cardsHtml += '</div>';
+                    if (inspectionResult) cardsHtml += '<span class="wf-inspection-result ' + (String(inspectionResult).toLowerCase() === 'pass' ? 'pass' : 'attention') + '">' + esc(inspectionResult) + '</span>';
+                    cardsHtml += '</header>';
+
+                    cardsHtml += '<div class="wf-inspection-piece-grid">';
                     [['Brand', 'BrandName', 'brandName'], ['Colour', null, null], ['Pattern', 'Pattern', 'pattern']].forEach(function (row) {
                         var text = row[1] ? value(detail, row[1], row[2]) : colour;
-                        if (text) html += '<div><b>' + row[0] + ':</b> ' + esc(text) + '</div>';
+                        if (text) cardsHtml += '<div><span class="wf-inspection-label">' + row[0] + '</span><div class="wf-inspection-value">' + esc(text) + '</div></div>';
                     });
-                    if (value(detail, 'ExistingDefects', 'existingDefects')) html += '<div><b>Customer-reported defects:</b> ' + esc(value(detail, 'ExistingDefects', 'existingDefects')) + '</div>';
-                    if (value(detail, 'DefectRemarks', 'defectRemarks')) html += '<div><b>Processing observations:</b> ' + esc(value(detail, 'DefectRemarks', 'defectRemarks')) + '</div>';
-                    if (value(detail, 'SpecialInstructions', 'specialInstructions')) html += '<div><b>Special instructions:</b> ' + esc(value(detail, 'SpecialInstructions', 'specialInstructions')) + '</div>';
-                    html += '</div>';
+                    cardsHtml += '</div>';
+
+                    if (defects) cardsHtml += '<div class="wf-inspection-highlight"><b>Customer-reported defects:</b> ' + esc(defects) + '</div>';
+                    if (value(detail, 'DefectRemarks', 'defectRemarks')) cardsHtml += '<div class="wf-inspection-highlight"><b>Processing observations:</b> ' + esc(value(detail, 'DefectRemarks', 'defectRemarks')) + '</div>';
+                    if (value(detail, 'SpecialInstructions', 'specialInstructions')) cardsHtml += '<div class="wf-inspection-highlight"><b>Special instructions:</b> ' + esc(value(detail, 'SpecialInstructions', 'specialInstructions')) + '</div>';
+
+                    cardsHtml += '<div class="wf-inspection-piece-grid">';
+                    if (value(detail, 'StainLocation', 'stainLocation')) cardsHtml += '<div><span class="wf-inspection-label">Stain location</span><div class="wf-inspection-value">' + esc(value(detail, 'StainLocation', 'stainLocation')) + '</div></div>';
+                    if (value(detail, 'InspectionNotes', 'inspectionNotes')) cardsHtml += '<div><span class="wf-inspection-label">Inspection notes</span><div class="wf-inspection-value">' + esc(value(detail, 'InspectionNotes', 'inspectionNotes')) + '</div></div>';
+                    cardsHtml += '</div>';
+
+                    var beforePhoto = value(detail, 'BeforeInspectionPhoto', 'beforeInspectionPhoto');
+                    var afterPhoto = value(detail, 'AfterCleaningPhoto', 'afterCleaningPhoto');
+                    if (beforePhoto || afterPhoto) {
+                        cardsHtml += '<div class="wf-inspection-photo-grid">';
+                        if (beforePhoto) cardsHtml += '<a class="wf-inspection-photo-card" href="' + esc(beforePhoto) + '" target="_blank" rel="noopener noreferrer"><span>Before Inspection Photo</span><strong>Open photo</strong></a>';
+                        if (afterPhoto) cardsHtml += '<a class="wf-inspection-photo-card" href="' + esc(afterPhoto) + '" target="_blank" rel="noopener noreferrer"><span>After Cleaning Photo</span><strong>Open photo</strong></a>';
+                        cardsHtml += '</div>';
+                    }
+
+                    cardsHtml += '</article>';
                 });
             });
             var body = document.getElementById('wfInspectionBody');
             var modal = document.getElementById('wfInspectionModal');
             if (!body || !modal) return;
-            body.innerHTML = html || '<div class="wf-inspection-muted">No inspection metadata recorded for this order.</div>';
+            var summaryHtml = '<div class="wf-inspection-summary-card">'
+                + '<div class="wf-inspection-summary-item"><span>Order ID</span><strong>' + esc(orderNo || value(order, 'OrderNo', 'orderNo') || 'Order') + '</strong></div>'
+                + '<div class="wf-inspection-summary-item"><span>Total pieces</span><strong>' + esc(pieceCount) + '</strong></div>'
+                + '</div>';
+            body.innerHTML = pieceCount > 0
+                ? (summaryHtml + '<div class="wf-inspection-piece-list">' + cardsHtml + '</div>')
+                : '<div class="wf-inspection-muted">No inspection metadata recorded for this order.</div>';
             document.getElementById('wfInspectionTitle').textContent = 'Garment inspection - ' + (orderNo || 'Order');
             modal.style.display = 'block';
         };

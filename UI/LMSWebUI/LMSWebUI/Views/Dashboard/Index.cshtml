@@ -1362,24 +1362,71 @@
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 10px;
-        min-height: 48px;
-        padding: 10px 14px;
+        gap: 12px;
+        min-height: 56px;
+        margin-top: 6px;
+        padding: 12px 14px;
+        border: 1px solid var(--els-border);
+        border-radius: 12px;
+        background: linear-gradient(180deg, #ffffff 0%, #f8fbff 100%);
+        box-shadow: 0 2px 6px rgba(23, 59, 112, 0.06);
         color: var(--els-text-muted);
         font-size: 12px;
+        line-height: 1.4;
+    }
+
+    #customerOrderHistoryApiPanel #customerOrderHistoryApiPagination .customer-history-api-pagination-meta {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 12px;
+    }
+
+    #customerOrderHistoryApiPanel #customerOrderHistoryApiPagination .customer-history-api-pagination-meta strong {
+        color: var(--els-text);
+        font-size: 13px;
+        font-weight: 700;
+    }
+
+    #customerOrderHistoryApiPanel #customerOrderHistoryApiPagination .customer-history-api-pagination-page {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 12px;
+        border: 1px solid rgba(40, 120, 200, 0.22);
+        border-radius: 999px;
+        background: rgba(234, 242, 252, 0.85);
+        color: var(--els-primary-dark);
+        font-weight: 600;
+        white-space: nowrap;
+    }
+
+    #customerOrderHistoryApiPanel #customerOrderHistoryApiPagination .customer-history-api-pagination-page strong {
+        font-size: 13px;
+        font-weight: 700;
+        color: var(--els-primary-dark);
+    }
+
+    #customerOrderHistoryApiPanel #customerOrderHistoryApiPagination .customer-history-api-pagination-actions {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
     }
 
     #customerOrderHistoryApiPanel #customerOrderHistoryApiPagination button,
     #customerOrderHistoryApiPanel #customerOrderHistoryApiPagination a {
-        min-height: 30px;
-        padding: 5px 10px;
+        min-height: 36px;
+        min-width: 92px;
+        padding: 7px 14px;
         border: 1px solid var(--els-border);
-        border-radius: 5px;
+        border-radius: 999px;
         background: var(--els-surface);
         color: var(--els-primary-dark);
         font-size: 12px;
         font-weight: 600;
+        letter-spacing: .01em;
         text-decoration: none;
+        transition: all .2s ease;
     }
 
     #customerOrderHistoryApiPanel #customerOrderHistoryApiPagination button:hover,
@@ -1389,6 +1436,15 @@
         border-color: var(--els-primary-light);
         background: var(--els-accent);
         outline: none;
+        box-shadow: 0 0 0 3px rgba(40, 120, 200, 0.12);
+    }
+
+    #customerOrderHistoryApiPanel #customerOrderHistoryApiPagination button:disabled {
+        cursor: not-allowed;
+        border-color: rgba(148, 163, 184, 0.45);
+        background: #f1f5f9;
+        color: #94a3b8;
+        box-shadow: none;
     }
 
     @@media (max-width: 900px) {
@@ -6752,6 +6808,30 @@ document.addEventListener("click", function (e)
             return Number.isFinite(number) ? number : 0;
         }
 
+        function apiNormalizeStatusKey(value) {
+            var statusKey = apiText(value).trim().toLowerCase();
+            if (statusKey === "cancelled" || statusKey === "canceled") {
+                return "canceled";
+            }
+            return statusKey;
+        }
+
+        function apiStatusQueryValue(value) {
+            var statusKey = apiNormalizeStatusKey(value);
+            if (statusKey === "canceled") {
+                return "Canceled";
+            }
+            return apiText(value).trim();
+        }
+
+        function apiStatusLabel(value) {
+            var statusKey = apiNormalizeStatusKey(value);
+            if (statusKey === "canceled") {
+                return "Cancelled";
+            }
+            return apiText(value).trim();
+        }
+
         function apiCurrency(value) {
             return typeof formatCurrency === "function" ? formatCurrency(apiNumber(value)) : apiNumber(value).toFixed(2);
         }
@@ -6795,22 +6875,30 @@ document.addEventListener("click", function (e)
             }
 
             var counts = Array.isArray(statusCounts) ? statusCounts : [];
-            var knownStatuses = ["Received", "Processing", "Ready", "Delivered", "Cancelled"];
+            var knownStatuses = [
+                { label: "Received", key: "received" },
+                { label: "Processing", key: "processing" },
+                { label: "Ready", key: "ready" },
+                { label: "Delivered", key: "delivered" },
+                { label: "Cancelled", key: "canceled" }
+            ];
             var countMap = {};
             counts.forEach(function (item) {
                 var status = apiText(apiValue(item, "Status", "status")).trim();
-                countMap[status.toLowerCase()] = apiNumber(apiValue(item, "Count", "count"));
+                var statusKey = apiNormalizeStatusKey(status);
+                countMap[statusKey] = (countMap[statusKey] || 0) + apiNumber(apiValue(item, "Count", "count"));
             });
             var total = counts.reduce(function (sum, item) {
                 return sum + apiNumber(apiValue(item, "Count", "count"));
             }, 0);
-            var all = [{ Status: "", Count: total }].concat(knownStatuses.map(function (status) {
-                return { Status: status, Count: countMap[status.toLowerCase()] || 0 };
+            var all = [{ Status: "", StatusKey: "", Count: total }].concat(knownStatuses.map(function (status) {
+                return { Status: status.label, StatusKey: status.key, Count: countMap[status.key] || 0 };
             }));
             tabs.innerHTML = all.map(function (item) {
                 var status = apiText(apiValue(item, "Status", "status"));
+                var statusKey = apiText(apiValue(item, "StatusKey", "statusKey"));
                 var count = apiNumber(apiValue(item, "Count", "count"));
-                var active = state.status.toLowerCase() === status.toLowerCase();
+                var active = apiNormalizeStatusKey(state.status) === statusKey;
                 return "<button type='button' class='customer-history-api-status-tab" + (active ? " active" : "") + "' data-customer-history-status='"
                     + apiEscape(status) + "' aria-selected='" + (active ? "true" : "false") + "'>"
                     + apiEscape(status || "All") + " (" + apiEscape(count) + ")</button>";
@@ -6871,7 +6959,12 @@ document.addEventListener("click", function (e)
             var container = panel.querySelector("#customerOrderHistoryApiOrders");
             if (!container) return;
             if (!orders.length) {
-                apiSetMessage("No orders found for this customer.");
+                var currentStatus = apiStatusLabel(state.status);
+                if (currentStatus) {
+                    apiSetMessage("No " + currentStatus.toLowerCase() + " orders found.");
+                } else {
+                    apiSetMessage("No orders found for this customer.");
+                }
                 return;
             }
 
@@ -6915,10 +7008,19 @@ document.addEventListener("click", function (e)
             var page = apiNumber(apiValue(response, "Page", "page")) || 1;
             var totalPages = apiNumber(apiValue(response, "TotalPages", "totalPages"));
             var totalCount = apiNumber(apiValue(response, "TotalCount", "totalCount"));
+            var responsePageSize = apiNumber(apiValue(response, "PageSize", "pageSize"));
+            if (responsePageSize > 0) {
+                state.pageSize = responsePageSize;
+            }
+            state.page = page;
             state.totalPages = totalPages;
-            pagination.innerHTML = "<span>" + apiEscape(totalCount) + " orders</span><span>Page " + apiEscape(page) + " of " + apiEscape(totalPages || 1) + "</span>"
-                + "<span><button type='button' data-customer-history-page='prev' " + (page <= 1 ? "disabled" : "") + ">Previous</button> "
-                + "<button type='button' data-customer-history-page='next' " + (!totalPages || page >= totalPages ? "disabled" : "") + ">Next</button></span>";
+            var safeTotalPages = totalPages || 1;
+            var hasPrevious = page > 1;
+            var hasNext = totalPages > 0 && page < totalPages;
+            pagination.innerHTML = "<div class='customer-history-api-pagination-meta'><span>Total Orders</span><strong>" + apiEscape(totalCount) + "</strong></div>"
+                + "<div class='customer-history-api-pagination-page'><span>Page</span><strong>" + apiEscape(page) + "</strong><span>of</span><strong>" + apiEscape(safeTotalPages) + "</strong></div>"
+                + "<div class='customer-history-api-pagination-actions'><button type='button' data-customer-history-page='prev' " + (hasPrevious ? "" : "disabled aria-disabled='true'") + ">← Previous</button>"
+                + "<button type='button' data-customer-history-page='next' " + (hasNext ? "" : "disabled aria-disabled='true'") + ">Next →</button></div>";
         }
 
         function apiLoad(resetPage) {
@@ -6939,7 +7041,7 @@ document.addEventListener("click", function (e)
                     custCode: state.code,
                     page: state.page,
                     pageSize: state.pageSize,
-                    status: state.status,
+                    status: apiStatusQueryValue(state.status),
                     searchText: state.searchText,
                     fromDate: state.fromDate,
                     toDate: state.toDate
@@ -7000,8 +7102,15 @@ document.addEventListener("click", function (e)
         }
 
         panel.addEventListener("click", function (event) {
-            var statusTab = event.target.closest("[data-customer-history-status]");
-            var pageButton = event.target.closest("[data-customer-history-page]");
+            var target = event.target instanceof Element
+                ? event.target
+                : (event.target && event.target.parentElement ? event.target.parentElement : null);
+            if (!target) {
+                return;
+            }
+
+            var statusTab = target.closest("[data-customer-history-status]");
+            var pageButton = target.closest("#customerOrderHistoryApiPagination [data-customer-history-page]");
             if (statusTab && panel.contains(statusTab)) {
                 state.status = statusTab.getAttribute("data-customer-history-status") || "";
                 apiLoad(true);

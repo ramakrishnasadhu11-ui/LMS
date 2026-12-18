@@ -130,6 +130,112 @@ namespace LMSWebUI.Tests
         }
 
         [Fact]
+        public async Task GetCustomerOrderHistory_AppliesCanceledStatusFilterBeforePaginationAndCounting()
+        {
+            var api = new RecordingCustomerApiClient
+            {
+                Response = new CustomerOrderHistoryResponseDto
+                {
+                    CustCode = "C-42",
+                    Page = 1,
+                    PageSize = 10,
+                    TotalCount = 20,
+                    TotalPages = 2,
+                    Orders = new List<LaundryOrderDto>
+                    {
+                        new LaundryOrderDto { OrderNo = "R-1", Status = "Received" },
+                        new LaundryOrderDto { OrderNo = "C-1", Status = "Cancelled" },
+                        new LaundryOrderDto { OrderNo = "C-2", Status = "Canceled" }
+                    }
+                }
+            };
+
+            var controller = CreateController(api);
+            AttachSession(controller, "tenant", "store");
+
+            var result = await controller.GetCustomerOrderHistory("C-42", 1, 10, "Canceled", null, null, null);
+
+            var payload = JObject.FromObject(((JsonResult)result).Value);
+            var orders = payload["orders"] as JArray;
+
+            Assert.NotNull(orders);
+            Assert.Equal(2, orders.Count);
+            Assert.Equal(2, payload.Value<int>("totalCount"));
+            Assert.Equal(1, payload.Value<int>("totalPages"));
+            Assert.DoesNotContain(orders, item => string.Equals(item["status"]?.Value<string>(), "Received", StringComparison.OrdinalIgnoreCase));
+        }
+
+        [Fact]
+        public async Task GetCustomerOrderHistory_ReturnsEmptyOrdersWhenNoCanceledOrdersExist()
+        {
+            var api = new RecordingCustomerApiClient
+            {
+                Response = new CustomerOrderHistoryResponseDto
+                {
+                    CustCode = "C-42",
+                    Page = 1,
+                    PageSize = 10,
+                    TotalCount = 20,
+                    TotalPages = 2,
+                    Orders = new List<LaundryOrderDto>
+                    {
+                        new LaundryOrderDto { OrderNo = "R-1", Status = "Received" },
+                        new LaundryOrderDto { OrderNo = "R-2", Status = "Received" }
+                    }
+                }
+            };
+
+            var controller = CreateController(api);
+            AttachSession(controller, "tenant", "store");
+
+            var result = await controller.GetCustomerOrderHistory("C-42", 1, 10, "Canceled", null, null, null);
+
+            var payload = JObject.FromObject(((JsonResult)result).Value);
+            var orders = payload["orders"] as JArray;
+
+            Assert.NotNull(orders);
+            Assert.Empty(orders);
+            Assert.Equal(0, payload.Value<int>("totalCount"));
+            Assert.Equal(0, payload.Value<int>("totalPages"));
+        }
+
+        [Fact]
+        public async Task GetCustomerOrderHistory_PreservesApiPaginationWhenStatusFilterNotRequested()
+        {
+            var api = new RecordingCustomerApiClient
+            {
+                Response = new CustomerOrderHistoryResponseDto
+                {
+                    CustCode = "C-42",
+                    Page = 1,
+                    PageSize = 10,
+                    TotalCount = 20,
+                    TotalPages = 2,
+                    Orders = new List<LaundryOrderDto>
+                    {
+                        new LaundryOrderDto { OrderNo = "R-1", Status = "Received" },
+                        new LaundryOrderDto { OrderNo = "R-2", Status = "Processing" }
+                    }
+                }
+            };
+
+            var controller = CreateController(api);
+            AttachSession(controller, "tenant", "store");
+
+            var result = await controller.GetCustomerOrderHistory("C-42", 1, 10, null, null, null, null);
+
+            var payload = JObject.FromObject(((JsonResult)result).Value);
+            var orders = payload["orders"] as JArray;
+
+            Assert.NotNull(orders);
+            Assert.Equal(2, orders.Count);
+            Assert.Equal(20, payload.Value<int>("totalCount"));
+            Assert.Equal(2, payload.Value<int>("totalPages"));
+            Assert.Equal(1, payload.Value<int>("page"));
+            Assert.Equal(10, payload.Value<int>("pageSize"));
+        }
+
+        [Fact]
         public void CustomerOrderHistoryScript_PreservesSelectionAndInvoiceHandlers_AndContainsRequiredGuards()
         {
             var path = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "LMSWebUI", "Views", "Dashboard", "Index.cshtml"));

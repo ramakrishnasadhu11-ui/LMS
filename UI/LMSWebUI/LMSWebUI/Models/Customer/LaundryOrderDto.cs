@@ -7,6 +7,10 @@ namespace LMSWebUI.Models.Customer
     {
         public int PieceNo { get; set; }
 
+        public string OrderNo { get; set; }
+
+        public string PieceId { get; set; }
+
         public string BrandName { get; set; }
 
         public string PrimaryColor { get; set; }
@@ -20,6 +24,16 @@ namespace LMSWebUI.Models.Customer
         public string DefectRemarks { get; set; }
 
         public string SpecialInstructions { get; set; }
+
+        public string BeforeInspectionPhoto { get; set; }
+
+        public string StainLocation { get; set; }
+
+        public string InspectionNotes { get; set; }
+
+        public string InspectionResult { get; set; }
+
+        public string AfterCleaningPhoto { get; set; }
     }
 
     public class LaundryOrderItemDto

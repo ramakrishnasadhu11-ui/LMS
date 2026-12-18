@@ -8018,6 +8018,17 @@ namespace LMSWebUI.Controllers
                 return normalized;
             }
 
+            static string NormalizePieceId(string value)
+            {
+                var normalized = TrimOptional(value, 64);
+                if (string.IsNullOrWhiteSpace(normalized))
+                {
+                    return null;
+                }
+
+                return normalized.ToUpperInvariant();
+            }
+
             static bool HasGarmentDetails(LaundryGarmentPieceDetailDto detail)
             {
                 if (detail == null)
@@ -8031,7 +8042,12 @@ namespace LMSWebUI.Controllers
                     || !string.IsNullOrWhiteSpace(detail.Pattern)
                     || !string.IsNullOrWhiteSpace(detail.ExistingDefects)
                     || !string.IsNullOrWhiteSpace(detail.DefectRemarks)
-                    || !string.IsNullOrWhiteSpace(detail.SpecialInstructions);
+                    || !string.IsNullOrWhiteSpace(detail.SpecialInstructions)
+                    || !string.IsNullOrWhiteSpace(detail.BeforeInspectionPhoto)
+                    || !string.IsNullOrWhiteSpace(detail.StainLocation)
+                    || !string.IsNullOrWhiteSpace(detail.InspectionNotes)
+                    || !string.IsNullOrWhiteSpace(detail.InspectionResult)
+                    || !string.IsNullOrWhiteSpace(detail.AfterCleaningPhoto);
             }
 
             static string NormalizeChargeType(string value)
@@ -8073,15 +8089,41 @@ namespace LMSWebUI.Controllers
                                     .Select(d => new LaundryGarmentPieceDetailDto
                                     {
                                         PieceNo = d.PieceNo,
+                                        OrderNo = TrimOptional(d.OrderNo, 64),
+                                        PieceId = NormalizePieceId(d.PieceId),
                                         BrandName = TrimOptional(d.BrandName, 64),
                                         PrimaryColor = TrimOptional(d.PrimaryColor, 32),
                                         SecondaryColor = TrimOptional(d.SecondaryColor, 32),
                                         Pattern = NormalizePattern(d.Pattern),
                                         ExistingDefects = TrimOptional(d.ExistingDefects, 1024),
                                         DefectRemarks = TrimOptional(d.DefectRemarks, 512),
-                                        SpecialInstructions = TrimOptional(d.SpecialInstructions, 512)
+                                        SpecialInstructions = TrimOptional(d.SpecialInstructions, 512),
+                                        BeforeInspectionPhoto = TrimOptional(d.BeforeInspectionPhoto, 1024),
+                                        StainLocation = TrimOptional(d.StainLocation, 128),
+                                        InspectionNotes = TrimOptional(d.InspectionNotes, 512),
+                                        InspectionResult = string.Equals(TrimOptional(d.InspectionResult, 32), "pass", StringComparison.OrdinalIgnoreCase)
+                                            ? "Pass"
+                                            : (string.Equals(TrimOptional(d.InspectionResult, 32), "needs attention", StringComparison.OrdinalIgnoreCase)
+                                                ? "Needs Attention"
+                                                : TrimOptional(d.InspectionResult, 32)),
+                                        AfterCleaningPhoto = TrimOptional(d.AfterCleaningPhoto, 1024)
                                     })
                                     .Where(HasGarmentDetails)
+                                    .Select(d =>
+                                    {
+                                        if (string.IsNullOrWhiteSpace(d.OrderNo))
+                                        {
+                                            d.OrderNo = model.OrderNo?.Trim();
+                                        }
+
+                                        if (string.IsNullOrWhiteSpace(d.PieceId))
+                                        {
+                                            var orderForPiece = string.IsNullOrWhiteSpace(d.OrderNo) ? "ORDER" : d.OrderNo.Trim();
+                                            d.PieceId = BuildOrderTagNumber(orderForPiece, d.PieceNo);
+                                        }
+
+                                        return d;
+                                    })
                                     .GroupBy(d => d.PieceNo)
                                     .Select(g => g.Last())
                                     .OrderBy(d => d.PieceNo)
@@ -8227,6 +8269,38 @@ namespace LMSWebUI.Controllers
                     {
                         responseItems = submittedItems;
                     }
+
+                var canonicalOrderNo = orderNo?.Trim();
+                if (!string.IsNullOrWhiteSpace(canonicalOrderNo))
+                {
+                    foreach (var item in responseItems.Where(x => x != null))
+                    {
+                        if (item.PieceDetails == null || item.PieceDetails.Count == 0)
+                        {
+                            continue;
+                        }
+
+                        for (var index = 0; index < item.PieceDetails.Count; index++)
+                        {
+                            var piece = item.PieceDetails[index];
+                            if (piece == null)
+                            {
+                                continue;
+                            }
+
+                            piece.OrderNo = canonicalOrderNo;
+                            if (string.IsNullOrWhiteSpace(piece.PieceId))
+                            {
+                                piece.PieceId = BuildOrderTagNumber(canonicalOrderNo, piece.PieceNo > 0 ? piece.PieceNo : index + 1);
+                            }
+                        }
+
+                        item.PieceDetails = item.PieceDetails
+                            .Where(x => x != null)
+                            .OrderBy(x => x.PieceNo)
+                            .ToList();
+                    }
+                }
 
                     var createdTotalPieces = submittedItems.Sum(x => x?.Quantity > 0 ? x.Quantity : 1);
                     if (createdTotalPieces > 0 && !string.IsNullOrWhiteSpace(orderNo))
@@ -8583,6 +8657,17 @@ namespace LMSWebUI.Controllers
                 return normalized;
             }
 
+            static string NormalizePieceId(string value)
+            {
+                var normalized = TrimOptional(value, 64);
+                if (string.IsNullOrWhiteSpace(normalized))
+                {
+                    return null;
+                }
+
+                return normalized.ToUpperInvariant();
+            }
+
             static bool HasGarmentDetails(LaundryGarmentPieceDetailDto detail)
             {
                 if (detail == null)
@@ -8596,7 +8681,12 @@ namespace LMSWebUI.Controllers
                     || !string.IsNullOrWhiteSpace(detail.Pattern)
                     || !string.IsNullOrWhiteSpace(detail.ExistingDefects)
                     || !string.IsNullOrWhiteSpace(detail.DefectRemarks)
-                    || !string.IsNullOrWhiteSpace(detail.SpecialInstructions);
+                    || !string.IsNullOrWhiteSpace(detail.SpecialInstructions)
+                    || !string.IsNullOrWhiteSpace(detail.BeforeInspectionPhoto)
+                    || !string.IsNullOrWhiteSpace(detail.StainLocation)
+                    || !string.IsNullOrWhiteSpace(detail.InspectionNotes)
+                    || !string.IsNullOrWhiteSpace(detail.InspectionResult)
+                    || !string.IsNullOrWhiteSpace(detail.AfterCleaningPhoto);
             }
 
             return (items ?? Enumerable.Empty<LaundryOrderItemDto>())
@@ -8622,13 +8712,24 @@ namespace LMSWebUI.Controllers
                         .Select(d => new LaundryGarmentPieceDetailDto
                         {
                             PieceNo = d.PieceNo,
+                            OrderNo = TrimOptional(d.OrderNo, 64),
+                            PieceId = NormalizePieceId(d.PieceId),
                             BrandName = TrimOptional(d.BrandName, 64),
                             PrimaryColor = TrimOptional(d.PrimaryColor, 32),
                             SecondaryColor = TrimOptional(d.SecondaryColor, 32),
                             Pattern = NormalizePattern(d.Pattern),
                             ExistingDefects = TrimOptional(d.ExistingDefects, 1024),
                             DefectRemarks = TrimOptional(d.DefectRemarks, 512),
-                            SpecialInstructions = TrimOptional(d.SpecialInstructions, 512)
+                            SpecialInstructions = TrimOptional(d.SpecialInstructions, 512),
+                            BeforeInspectionPhoto = TrimOptional(d.BeforeInspectionPhoto, 1024),
+                            StainLocation = TrimOptional(d.StainLocation, 128),
+                            InspectionNotes = TrimOptional(d.InspectionNotes, 512),
+                            InspectionResult = string.Equals(TrimOptional(d.InspectionResult, 32), "pass", StringComparison.OrdinalIgnoreCase)
+                                ? "Pass"
+                                : (string.Equals(TrimOptional(d.InspectionResult, 32), "needs attention", StringComparison.OrdinalIgnoreCase)
+                                    ? "Needs Attention"
+                                    : TrimOptional(d.InspectionResult, 32)),
+                            AfterCleaningPhoto = TrimOptional(d.AfterCleaningPhoto, 1024)
                         })
                         .Where(HasGarmentDetails)
                         .GroupBy(d => d.PieceNo)
@@ -8788,6 +8889,33 @@ namespace LMSWebUI.Controllers
                 if (items.Count == 0)
                 {
                     items = ParseOrderItemsJson(order.OrderItemsJson);
+                }
+
+                var canonicalOrderNo = (order.OrderNo ?? string.Empty).Trim();
+                if (!string.IsNullOrWhiteSpace(canonicalOrderNo))
+                {
+                    foreach (var item in items.Where(x => x != null))
+                    {
+                        if (item.PieceDetails == null || item.PieceDetails.Count == 0)
+                        {
+                            continue;
+                        }
+
+                        for (var index = 0; index < item.PieceDetails.Count; index++)
+                        {
+                            var piece = item.PieceDetails[index];
+                            if (piece == null)
+                            {
+                                continue;
+                            }
+
+                            piece.OrderNo = canonicalOrderNo;
+                            if (string.IsNullOrWhiteSpace(piece.PieceId))
+                            {
+                                piece.PieceId = BuildOrderTagNumber(canonicalOrderNo, piece.PieceNo > 0 ? piece.PieceNo : index + 1);
+                            }
+                        }
+                    }
                 }
 
                 var customerProfile = await ResolveCustomerByNameAsync(order.CustomerName);

@@ -146,14 +146,17 @@
 .order-line-meta-btn { border:1px solid var(--els-border); border-radius:6px; background:#f5f8fb; color:var(--els-text); font-size:11px; font-weight:600; padding:4px 8px; cursor:pointer; }
 .order-line-meta-btn:hover { background:#edf4fd; }
 .order-line-details-badge { border:1px solid #2b6f5e; background:#e9f8f1; color:#1f5a4a; border-radius:999px; padding:2px 7px; font-size:10px; font-weight:700; white-space:nowrap; }
-.order-line-inspection-summary { grid-column: 1 / -1; border:1px solid #cfe2f7; border-radius:8px; background:#f5faff; padding:7px 8px; color:#24496d; }
-.order-line-inspection-head { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:4px; color:#174f88; font-size:10px; font-weight:800; text-transform:uppercase; letter-spacing:.04em; }
+.order-line-inspection-summary { grid-column: 1 / -1; border:1px solid #c9dcf1; border-radius:12px; background:linear-gradient(180deg,#f8fbff 0%, #f2f8ff 100%); padding:10px; color:#24496d; }
+.order-line-inspection-head { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px; color:#174f88; font-size:10px; font-weight:800; text-transform:uppercase; letter-spacing:.04em; }
 .order-line-inspection-saved { color:#1f7a55; white-space:nowrap; }
-.order-line-inspection-piece { border-top:1px solid #dfeaf5; padding-top:5px; margin-top:5px; font-size:11px; line-height:1.4; }
-.order-line-inspection-piece:first-of-type { border-top:0; padding-top:0; margin-top:0; }
-.order-line-inspection-piece-title { font-weight:800; color:#173b61; margin-bottom:2px; }
-.order-line-inspection-field { display:inline; margin-right:8px; }
+.order-line-inspection-piece { border:1px solid #d7e5f4; border-radius:10px; background:#fff; padding:9px; margin-top:7px; font-size:11px; line-height:1.45; }
+.order-line-inspection-piece:first-of-type { margin-top:0; }
+.order-line-inspection-piece-title { display:flex; align-items:center; justify-content:space-between; gap:8px; font-weight:800; color:#173b61; margin-bottom:7px; }
+.order-line-inspection-risk { border:1px solid #f2c99a; background:#fff4e8; color:#9a4f00; border-radius:999px; padding:2px 8px; font-size:10px; font-weight:800; text-transform:uppercase; letter-spacing:.03em; }
+.order-line-inspection-grid { display:grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap:5px 10px; }
+.order-line-inspection-field { color:#2f4d6c; word-break:break-word; }
 .order-line-inspection-field b { color:#5f7088; font-size:10px; }
+.order-line-inspection-highlight { border:1px solid #e8d7b6; background:#fff9ef; border-radius:8px; padding:5px 7px; margin-top:7px; color:#825400; }
 .order-lines-guidance { margin:6px 0 8px; font-size:11px; color:#4b6175; }
 .garment-editor-drawer {
     position: fixed;
@@ -219,6 +222,23 @@
     padding: 14px 18px 16px;
     background: #f7fafd;
 }
+.garment-order-summary-card {
+    display:grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap:8px;
+    margin-bottom:10px;
+}
+.garment-order-summary-item {
+    border:1px solid #d5e4f3;
+    border-radius:10px;
+    background:#fff;
+    padding:8px 10px;
+    display:flex;
+    flex-direction:column;
+    gap:4px;
+}
+.garment-order-summary-item span { font-size:10px; text-transform:uppercase; letter-spacing:.04em; color:#68809b; font-weight:700; }
+.garment-order-summary-item strong { font-size:13px; color:#173b61; font-weight:800; word-break:break-word; }
 .garment-editor-piece-tabs {
     display: flex;
     gap: 7px;
@@ -284,6 +304,38 @@
     cursor: pointer;
 }
 .garment-section-body[aria-hidden='true'] { display: none; }
+.garment-attention-banner {
+    grid-column:1 / -1;
+    border:1px solid #f1d0a6;
+    border-radius:10px;
+    background:#fff6ea;
+    color:#8a5300;
+    font-size:12px;
+    font-weight:700;
+    padding:8px 10px;
+    display:flex;
+    align-items:flex-start;
+    gap:8px;
+}
+.garment-attention-banner i { margin-top:2px; color:#b25f00; }
+.garment-photo-preview-grid {
+    display:grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap:8px;
+    margin-bottom:8px;
+}
+.garment-photo-preview-card {
+    border:1px solid #d7e7f7;
+    border-radius:10px;
+    background:linear-gradient(180deg,#f8fbff 0%, #f2f8ff 100%);
+    padding:8px 10px;
+    text-decoration:none;
+    display:flex;
+    flex-direction:column;
+    gap:5px;
+}
+.garment-photo-preview-label { font-size:11px; font-weight:700; color:#1d4d7f; }
+.garment-photo-preview-link { font-size:11px; color:#2b66a8; font-weight:700; text-decoration:underline; }
 .garment-editor-grid .setup-field label {
     text-transform: none;
     letter-spacing: 0;
@@ -417,7 +469,7 @@
 .garment-instruction-chip.active i { color: #144c8f; }
 .garment-inspection-summary {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 8px;
     margin-bottom: 10px;
 }
@@ -526,6 +578,9 @@
 }
 @@media (max-width: 720px) {
     .garment-inspection-summary { grid-template-columns: 1fr; }
+    .garment-order-summary-card { grid-template-columns: 1fr; }
+    .garment-photo-preview-grid { grid-template-columns: 1fr; }
+    .order-line-inspection-grid { grid-template-columns: 1fr; }
 }
 .setup-btn { width: 100%; min-height: 40px; border: 1px solid transparent; border-radius: 6px; background: linear-gradient(180deg, var(--els-primary-light) 0%, var(--els-primary) 100%); color: #fff; font-weight: 600; cursor: pointer; margin-bottom: 8px; }
 .setup-btn.secondary { background: linear-gradient(180deg, #8f99a4 0%, #6f7a86 100%); }
@@ -1709,6 +1764,7 @@
     var isStoreUser = @Html.Raw(Convert.ToBoolean(ViewData["IsStoreUser"] ?? false).ToString().ToLowerInvariant());
     var currentTenantName = '@Html.Raw(System.Text.Encodings.Web.JavaScriptEncoder.Default.Encode(Model.TenantName ?? string.Empty))';
     var currentStoreCode = '@Html.Raw(System.Text.Encodings.Web.JavaScriptEncoder.Default.Encode(Model.StoreCode ?? string.Empty))';
+    var currentOrderNo = '@Html.Raw(System.Text.Encodings.Web.JavaScriptEncoder.Default.Encode(Model.OrderNo ?? string.Empty))';
     var currentAdvanceBalance = 0;
     var selectedService = "";
     var selectedCategory = "";
@@ -3588,6 +3644,54 @@
         }
     }
 
+    function trimOptionalText(value, maxLength) {
+        var raw = (value == null ? "" : String(value)).trim();
+        if (!raw) return "";
+        if (!maxLength || raw.length <= maxLength) return raw;
+        return raw.substring(0, maxLength);
+    }
+
+    function normalizePatternValue(value) {
+        var normalized = trimOptionalText(value, 32);
+        if (!normalized) return "";
+        var lower = normalized.toLowerCase();
+        if (lower === "solid") return "Solid";
+        if (lower === "striped") return "Striped";
+        if (lower === "checked") return "Checked";
+        if (lower === "printed") return "Printed";
+        if (lower === "other") return "Other";
+        return normalized;
+    }
+
+    function normalizeInspectionResultValue(value) {
+        var normalized = trimOptionalText(value, 32);
+        if (!normalized) return "";
+
+        if (equalsNormalized(normalized, "pass")) return "Pass";
+        if (equalsNormalized(normalized, "needs attention")) return "Needs Attention";
+        return normalized;
+    }
+
+    function normalizePieceIdentifier(value) {
+        var normalized = trimOptionalText(value, 64);
+        return normalized ? normalized.toUpperCase() : "";
+    }
+
+    function buildPieceIdentifier(orderNo, pieceNo) {
+        var safePieceNo = Number(pieceNo);
+        if (!Number.isFinite(safePieceNo) || safePieceNo < 1) {
+            safePieceNo = 1;
+        }
+
+        var piecePart = "P" + String(Math.floor(safePieceNo)).padStart(2, "0");
+        var normalizedOrderNo = trimOptionalText(orderNo, 64);
+        if (!normalizedOrderNo) {
+            return "";
+        }
+
+        return normalizePieceIdentifier(normalizedOrderNo + "-" + piecePart);
+    }
+
     function renderOrderLines() {
         if (setupOnly) {
             return;
@@ -3595,25 +3699,6 @@
 
         var container = document.getElementById("orderLinesContainer");
         container.innerHTML = "";
-
-        function trimOptionalText(value, maxLength) {
-            var raw = (value == null ? "" : String(value)).trim();
-            if (!raw) return "";
-            if (!maxLength || raw.length <= maxLength) return raw;
-            return raw.substring(0, maxLength);
-        }
-
-        function normalizePatternValue(value) {
-            var normalized = trimOptionalText(value, 32);
-            if (!normalized) return "";
-            var lower = normalized.toLowerCase();
-            if (lower === "solid") return "Solid";
-            if (lower === "striped") return "Striped";
-            if (lower === "checked") return "Checked";
-            if (lower === "printed") return "Printed";
-            if (lower === "other") return "Other";
-            return normalized;
-        }
 
         function hasPieceDetails(details) {
             if (!details) return false;
@@ -3625,39 +3710,61 @@
                 || trimOptionalText(details.existingDefects || details.ExistingDefects, 1024)
                 || trimOptionalText(details.defectRemarks || details.DefectRemarks, 512)
                 || trimOptionalText(details.specialInstructions || details.SpecialInstructions, 512)
+                || trimOptionalText(details.beforeInspectionPhoto || details.BeforeInspectionPhoto, 1024)
+                || trimOptionalText(details.stainLocation || details.StainLocation, 128)
+                || trimOptionalText(details.inspectionNotes || details.InspectionNotes, 512)
+                || normalizeInspectionResultValue(details.inspectionResult || details.InspectionResult)
+                || trimOptionalText(details.afterCleaningPhoto || details.AfterCleaningPhoto, 1024)
             );
         }
 
         function createEmptyPieceDetails(pieceNo) {
             return {
                 pieceNo: pieceNo,
+                orderNo: trimOptionalText(currentOrderNo, 64),
+                pieceId: buildPieceIdentifier(currentOrderNo, pieceNo),
                 brandName: "",
                 primaryColor: "",
                 secondaryColor: "",
                 pattern: "",
                 existingDefects: "",
                 defectRemarks: "",
-                specialInstructions: ""
+                specialInstructions: "",
+                beforeInspectionPhoto: "",
+                stainLocation: "",
+                inspectionNotes: "",
+                inspectionResult: "",
+                afterCleaningPhoto: ""
             };
         }
 
-        function normalizePieceDetails(details, pieceNo) {
+        function normalizePieceDetails(details, pieceNo, lineOrderNo) {
             var normalized = details || {};
+            var normalizedOrderNo = trimOptionalText(normalized.orderNo || normalized.OrderNo || lineOrderNo || currentOrderNo, 64);
+            var pieceIdentifier = normalizePieceIdentifier(normalized.pieceId || normalized.PieceId) || buildPieceIdentifier(normalizedOrderNo, pieceNo);
             return {
                 pieceNo: pieceNo,
+                orderNo: normalizedOrderNo,
+                pieceId: pieceIdentifier,
                 brandName: trimOptionalText(normalized.brandName || normalized.BrandName, 64),
                 primaryColor: trimOptionalText(normalized.primaryColor || normalized.PrimaryColor, 32),
                 secondaryColor: trimOptionalText(normalized.secondaryColor || normalized.SecondaryColor, 32),
                 pattern: normalizePatternValue(normalized.pattern || normalized.Pattern),
                 existingDefects: trimOptionalText(normalized.existingDefects || normalized.ExistingDefects, 1024),
                 defectRemarks: trimOptionalText(normalized.defectRemarks || normalized.DefectRemarks, 512),
-                specialInstructions: trimOptionalText(normalized.specialInstructions || normalized.SpecialInstructions, 512)
+                specialInstructions: trimOptionalText(normalized.specialInstructions || normalized.SpecialInstructions, 512),
+                beforeInspectionPhoto: trimOptionalText(normalized.beforeInspectionPhoto || normalized.BeforeInspectionPhoto, 1024),
+                stainLocation: trimOptionalText(normalized.stainLocation || normalized.StainLocation, 128),
+                inspectionNotes: trimOptionalText(normalized.inspectionNotes || normalized.InspectionNotes, 512),
+                inspectionResult: normalizeInspectionResultValue(normalized.inspectionResult || normalized.InspectionResult),
+                afterCleaningPhoto: trimOptionalText(normalized.afterCleaningPhoto || normalized.AfterCleaningPhoto, 1024)
             };
         }
 
         function ensureGarmentPieceDetails(line) {
             if (!line) return [];
             var qty = Math.max(1, parseInt(line.qty || 1, 10) || 1);
+            var lineOrderNo = trimOptionalText(line.orderNo || line.OrderNo || currentOrderNo, 64);
             if (!Array.isArray(line.garmentPieceDetails)) {
                 line.garmentPieceDetails = [];
             }
@@ -3666,7 +3773,7 @@
             line.garmentPieceDetails.forEach(function (piece) {
                 var p = parseInt(piece && (piece.pieceNo ?? piece.PieceNo), 10);
                 if (!Number.isNaN(p) && p > 0 && p <= qty) {
-                    map[p] = normalizePieceDetails(piece, p);
+                    map[p] = normalizePieceDetails(piece, p, lineOrderNo);
                 }
             });
 
@@ -3708,7 +3815,12 @@
                 { key: "secondaryColor", label: "Secondary Colour", maxLength: 32 },
                 { key: "pattern", label: "Pattern", maxLength: 32 },
                 { key: "existingDefects", label: "Defects", maxLength: 1024 },
-                { key: "defectRemarks", label: "Defect Remarks", maxLength: 512 }
+                { key: "defectRemarks", label: "Defect Remarks", maxLength: 512 },
+                { key: "stainLocation", label: "Stain Location", maxLength: 128 },
+                { key: "inspectionNotes", label: "Inspection Notes", maxLength: 512 },
+                { key: "inspectionResult", label: "Inspection Result", maxLength: 32 },
+                { key: "beforeInspectionPhoto", label: "Before Photo", maxLength: 1024 },
+                { key: "afterCleaningPhoto", label: "After Cleaning Photo", maxLength: 1024 }
             ];
 
             function splitSavedSpecialInstructions(rawValue) {
@@ -3735,29 +3847,34 @@
             }
 
             var piecesHtml = pieces.map(function (piece) {
+                var pieceDefects = trimOptionalText(piece.existingDefects || piece.ExistingDefects, 1024);
+                var oilMarkFlag = /(^|,\s*)oil\s*marks?(,|$)/i.test(pieceDefects || "");
                 var fieldsHtml = fields.map(function (field) {
                     var value = trimOptionalText(piece[field.key] || (field.fallbackKey ? piece[field.fallbackKey] : ""), field.maxLength);
                     return value
-                        ? "<span class='order-line-inspection-field'><b>" + escapeHtml(field.label) + ":</b> " + escapeHtml(value) + "</span>"
+                        ? "<div class='order-line-inspection-field'><b>" + escapeHtml(field.label) + ":</b> " + escapeHtml(value) + "</div>"
                         : "";
                 }).join("");
 
                 var instructionValue = piece.specialInstructions || piece.SpecialInstructions || "";
                 var instructionState = splitSavedSpecialInstructions(instructionValue);
                 var instructionHtml = instructionState.selected.length
-                    ? "<span class='order-line-inspection-field'><b>Special Instructions:</b> "
+                    ? "<div class='order-line-inspection-field order-line-inspection-highlight'><b>Special Instructions:</b> "
                         + instructionState.selected.map(function (suggestion) { return escapeHtml(suggestion); }).join(", ")
-                        + "</span>"
+                        + "</div>"
                     : "";
                 if (instructionState.custom) {
-                    instructionHtml += "<span class='order-line-inspection-field'><b>Custom Handling Notes:</b> "
+                    instructionHtml += "<div class='order-line-inspection-field order-line-inspection-highlight'><b>Custom Handling Notes:</b> "
                         + escapeHtml(instructionState.custom)
-                        + "</span>";
+                        + "</div>";
                 }
 
                 return "<div class='order-line-inspection-piece'>"
-                    + "<div class='order-line-inspection-piece-title'>Piece / Tag " + escapeHtml(piece.pieceNo) + "</div>"
-                    + fieldsHtml
+                    + "<div class='order-line-inspection-piece-title'>"
+                    + "<span>Piece / Tag " + escapeHtml(piece.pieceNo) + "</span>"
+                    + (oilMarkFlag ? "<span class='order-line-inspection-risk'>Oil Marks</span>" : "")
+                    + "</div>"
+                    + "<div class='order-line-inspection-grid'>" + fieldsHtml + "</div>"
                     + instructionHtml
                     + "</div>";
             }).join("");
@@ -3814,6 +3931,11 @@
         function buildPieceEditorHtml(piece) {
             var pattern = piece.pattern || "";
             var brandValue = piece.brandName || "";
+            var inspectionResult = normalizeInspectionResultValue(piece.inspectionResult || "");
+            var beforePhotoLink = trimOptionalText(piece.beforeInspectionPhoto || "", 1024);
+            var afterPhotoLink = trimOptionalText(piece.afterCleaningPhoto || "", 1024);
+            var showPhotoPreview = !!(beforePhotoLink || afterPhotoLink);
+            var oilMarksDetected = /(^|,\s*)oil\s*marks?(,|$)/i.test(piece.existingDefects || "");
             var selectedDefectCount = (piece.existingDefects || "")
                 .split(",")
                 .map(function (x) { return x.trim(); })
@@ -3845,6 +3967,13 @@
             })(piece.defectRemarks || "");
 
             var showConditionNotes = !!(defectRemarkParts.location || defectRemarkParts.notes);
+            var showInspectionDetails = !!(
+                trimOptionalText(piece.beforeInspectionPhoto || "", 1024)
+                || trimOptionalText(piece.stainLocation || "", 128)
+                || trimOptionalText(piece.inspectionNotes || "", 512)
+                || inspectionResult
+                || trimOptionalText(piece.afterCleaningPhoto || "", 1024)
+            );
             var showSpecialInstructions = !!(piece.specialInstructions || "").trim();
 
             function splitSpecialInstructions(rawValue) {
@@ -3919,7 +4048,7 @@
             }
 
             return ""
-                + "<div class='garment-editor-guidance'><b>Tip:</b> Start with brand and colour, then add defects/instructions only when needed. Example: \"Ink mark near left cuff\".</div>"
+                + "<div class='garment-editor-guidance'><b>Tip:</b> Capture per-piece condition, inspection result, and photos to keep each garment independently trackable.</div>"
                 + "<div class='garment-editor-grid'>"
                 + "<section class='garment-editor-section full'>"
                 + "<div class='garment-section-head'><h4 class='garment-section-title'>Brand & Garment identity</h4></div>"
@@ -3965,6 +4094,26 @@
                 + "<div class='garment-section-body' data-section='conditionNotes' aria-hidden='" + (showConditionNotes ? "false" : "true") + "'>"
                 + "<div class='setup-field'><label>Defect location</label><input type='text' maxlength='128' data-gf='defectLocation' placeholder='Ex: Left cuff / Back hem' value='" + escapeHtml(defectRemarkParts.location || "") + "' /></div>"
                 + "<div class='setup-field'><label>Defect notes</label><textarea rows='2' maxlength='384' data-gf='defectNotes' placeholder='Ex: Ink mark near left cuff, slight tear near pocket'>" + escapeHtml(defectRemarkParts.notes || "") + "</textarea></div>"
+                + "</div></section>"
+                + (oilMarksDetected ? "<div class='garment-attention-banner'><i class='fa fa-exclamation-triangle' aria-hidden='true'></i><span>Oil Marks detected - use targeted stain treatment and verify care steps before processing.</span></div>" : "")
+                + "<section class='garment-editor-section full'>"
+                + "<div class='garment-section-head'><h4 class='garment-section-title'>Per-piece inspection details</h4>"
+                + "<button type='button' class='garment-section-toggle' data-section-toggle='pieceInspectionDetails'>" + (showInspectionDetails ? "Hide details" : "Add details") + "</button></div>"
+                + "<div class='garment-section-body' data-section='pieceInspectionDetails' aria-hidden='" + (showInspectionDetails ? "false" : "true") + "'>"
+                + (showPhotoPreview ? "<div class='garment-photo-preview-grid'>"
+                    + (beforePhotoLink ? "<a class='garment-photo-preview-card' href='" + escapeHtml(beforePhotoLink) + "' target='_blank' rel='noopener noreferrer'><span class='garment-photo-preview-label'>Before inspection photo</span><span class='garment-photo-preview-link'>Open photo</span></a>" : "")
+                    + (afterPhotoLink ? "<a class='garment-photo-preview-card' href='" + escapeHtml(afterPhotoLink) + "' target='_blank' rel='noopener noreferrer'><span class='garment-photo-preview-label'>After cleaning photo</span><span class='garment-photo-preview-link'>Open photo</span></a>" : "")
+                    + "</div>" : "")
+                + "<div class='setup-field'><label>Before inspection photo</label><input type='url' data-gf='beforeInspectionPhoto' maxlength='1024' placeholder='Paste photo URL or storage link' value='" + escapeHtml(piece.beforeInspectionPhoto || "") + "' /></div>"
+                + "<div class='setup-field'><label>Stain location</label><input type='text' data-gf='stainLocation' maxlength='128' placeholder='Ex: Left sleeve / Front panel' value='" + escapeHtml(piece.stainLocation || "") + "' /></div>"
+                + "<div class='setup-field'><label>Inspection notes</label><textarea rows='2' data-gf='inspectionNotes' maxlength='512' placeholder='Observed condition and handling notes'>" + escapeHtml(piece.inspectionNotes || "") + "</textarea></div>"
+                + "<div class='setup-field'><label>Inspection result</label><select data-gf='inspectionResult'>"
+                + "<option value=''>Select result</option>"
+                + "<option value='Pass'" + (inspectionResult === "Pass" ? " selected" : "") + ">Pass</option>"
+                + "<option value='Needs Attention'" + (inspectionResult === "Needs Attention" ? " selected" : "") + ">Needs Attention</option>"
+                + "</select></div>"
+                + "<div class='setup-field'><label>After cleaning photo</label><input type='url' data-gf='afterCleaningPhoto' maxlength='1024' placeholder='Paste post-cleaning photo URL or storage link' value='" + escapeHtml(piece.afterCleaningPhoto || "") + "' /></div>"
+                + "<div class='garment-instruction-guidance'>Photo fields accept secure links (for example: CDN, blob storage, or signed URL).</div>"
                 + "</div></section>"
                 + "<section class='garment-editor-section full'>"
                 + "<div class='garment-section-head'><h4 class='garment-section-title'>Special instructions</h4>"
@@ -4125,13 +4274,20 @@
 
                 editorState.draftPieces[current - 1] = {
                     pieceNo: current,
+                    orderNo: previousPiece.orderNo,
+                    pieceId: previousPiece.pieceId,
                     brandName: previousPiece.brandName,
                     primaryColor: previousPiece.primaryColor,
                     secondaryColor: previousPiece.secondaryColor,
                     pattern: previousPiece.pattern,
                     existingDefects: previousPiece.existingDefects,
                     defectRemarks: previousPiece.defectRemarks,
-                    specialInstructions: previousPiece.specialInstructions
+                    specialInstructions: previousPiece.specialInstructions,
+                    beforeInspectionPhoto: previousPiece.beforeInspectionPhoto,
+                    stainLocation: previousPiece.stainLocation,
+                    inspectionNotes: previousPiece.inspectionNotes,
+                    inspectionResult: previousPiece.inspectionResult,
+                    afterCleaningPhoto: previousPiece.afterCleaningPhoto
                 };
                 markEditorDirty("Duplicated from previous piece");
                 renderEditor();
@@ -4311,6 +4467,7 @@
                     .map(function (x) { return x.trim(); })
                     .filter(Boolean)
                     .length;
+                var inspectionResult = normalizeInspectionResultValue(activePiece.inspectionResult || "") || "Not captured";
                 var identitySummary = trimOptionalText(activePiece.brandName || "", 64)
                     || trimOptionalText(activePiece.primaryColor || "", 32)
                     || normalizePatternValue(activePiece.pattern || "")
@@ -4333,6 +4490,11 @@
                     + "<button type='button' class='garment-editor-close' data-ge-action='close' aria-label='Close garment details'>×</button>"
                     + "</div>"
                     + "<div class='garment-editor-body'>"
+                    + "<div class='garment-order-summary-card'>"
+                    + "<div class='garment-order-summary-item'><span>Order ID</span><strong>" + escapeHtml(trimOptionalText(currentOrderNo || "", 64) || "Auto-generated") + "</strong></div>"
+                    + "<div class='garment-order-summary-item'><span>Total pieces</span><strong>" + qty + "</strong></div>"
+                    + "<div class='garment-order-summary-item'><span>Current piece ID</span><strong>" + escapeHtml(trimOptionalText(activePiece.pieceId || "", 64) || buildPieceIdentifier(trimOptionalText(activePiece.orderNo || currentOrderNo || "", 64), editorState.currentPieceNo)) + "</strong></div>"
+                    + "</div>"
                     + "<div class='garment-editor-hero'>"
                     + "<div class='garment-editor-hero-main'>"
                     + "<div class='garment-editor-hero-label'>Inspection workspace</div>"
@@ -4347,6 +4509,7 @@
                     + "<div class='garment-inspection-summary'>"
                     + "<div class='garment-inspection-metric'><div class='garment-inspection-metric-label'>Identity</div><div class='garment-inspection-metric-value'>" + escapeHtml(identitySummary) + "</div></div>"
                     + "<div class='garment-inspection-metric'><div class='garment-inspection-metric-label'>Defects selected</div><div class='garment-inspection-metric-value'>" + selectedDefectCount + "</div></div>"
+                    + "<div class='garment-inspection-metric'><div class='garment-inspection-metric-label'>Inspection result</div><div class='garment-inspection-metric-value'>" + escapeHtml(inspectionResult) + "</div></div>"
                     + "<div class='garment-inspection-metric'><div class='garment-inspection-metric-label'>Instructions</div><div class='garment-inspection-metric-value'>" + escapeHtml(instructionSummary) + "</div></div>"
                     + "</div>"
                     + recentBrandHtml
@@ -4435,15 +4598,23 @@
 
                         var source = normalizePieceDetails(editorState.draftPieces[editorState.currentPieceNo - 1], editorState.currentPieceNo);
                         editorState.draftPieces = editorState.draftPieces.map(function (_, idx) {
+                            var nextPieceNo = idx + 1;
                             return {
-                                pieceNo: idx + 1,
+                                pieceNo: nextPieceNo,
+                                orderNo: source.orderNo,
+                                pieceId: buildPieceIdentifier(source.orderNo || currentOrderNo, nextPieceNo),
                                 brandName: source.brandName,
                                 primaryColor: source.primaryColor,
                                 secondaryColor: source.secondaryColor,
                                 pattern: source.pattern,
                                 existingDefects: source.existingDefects,
                                 defectRemarks: source.defectRemarks,
-                                specialInstructions: source.specialInstructions
+                                specialInstructions: source.specialInstructions,
+                                beforeInspectionPhoto: source.beforeInspectionPhoto,
+                                stainLocation: source.stainLocation,
+                                inspectionNotes: source.inspectionNotes,
+                                inspectionResult: source.inspectionResult,
+                                afterCleaningPhoto: source.afterCleaningPhoto
                             };
                         });
                         markEditorDirty("Applied to all pieces");
@@ -4469,6 +4640,8 @@
                 var currentPiece = editorState.currentPieceNo;
                 var target = editorState.draftPieces[currentPiece - 1] || createEmptyPieceDetails(currentPiece);
                 target.pieceNo = currentPiece;
+                target.orderNo = trimOptionalText(target.orderNo || line.orderNo || line.OrderNo || currentOrderNo, 64);
+                target.pieceId = normalizePieceIdentifier(target.pieceId) || buildPieceIdentifier(target.orderNo || currentOrderNo, currentPiece);
                 target.brandName = trimOptionalText((host.querySelector("[data-gf='brandName']") || {}).value, 64);
                 target.primaryColor = trimOptionalText((host.querySelector("[data-gf='primaryColor']") || {}).value, 32);
                 target.secondaryColor = trimOptionalText((host.querySelector("[data-gf='secondaryColor']") || {}).value, 32);
@@ -4487,6 +4660,11 @@
                 var selectedInstructionSuggestions = collectSelectedInstructionSuggestions();
                 var customInstructionText = trimOptionalText((host.querySelector("[data-gf='specialInstructions']") || {}).value, 512);
                 target.specialInstructions = mergeSpecialInstructions(selectedInstructionSuggestions, customInstructionText);
+                target.beforeInspectionPhoto = trimOptionalText((host.querySelector("[data-gf='beforeInspectionPhoto']") || {}).value, 1024);
+                target.stainLocation = trimOptionalText((host.querySelector("[data-gf='stainLocation']") || {}).value, 128);
+                target.inspectionNotes = trimOptionalText((host.querySelector("[data-gf='inspectionNotes']") || {}).value, 512);
+                target.inspectionResult = normalizeInspectionResultValue((host.querySelector("[data-gf='inspectionResult']") || {}).value);
+                target.afterCleaningPhoto = trimOptionalText((host.querySelector("[data-gf='afterCleaningPhoto']") || {}).value, 1024);
                 editorState.draftPieces[currentPiece - 1] = target;
 
                 pushRecentValue(recentBrandSelections, target.brandName, 6);
@@ -4693,17 +4871,25 @@
                 existing.editorOpen = false;
                 if (Array.isArray(existing.garmentPieceDetails) && existing.garmentPieceDetails.length) {
                     var next = [];
+                    var existingOrderNo = trimOptionalText(existing.orderNo || existing.OrderNo || currentOrderNo, 64);
                     for (var pi = 1; pi <= existing.qty; pi++) {
                         var found = existing.garmentPieceDetails.find(function (g) { return Number(g && g.pieceNo) === pi; });
                         next.push(found || {
                             pieceNo: pi,
+                            orderNo: existingOrderNo,
+                            pieceId: buildPieceIdentifier(existingOrderNo, pi),
                             brandName: "",
                             primaryColor: "",
                             secondaryColor: "",
                             pattern: "",
                             existingDefects: "",
                             defectRemarks: "",
-                            specialInstructions: ""
+                            specialInstructions: "",
+                            beforeInspectionPhoto: "",
+                            stainLocation: "",
+                            inspectionNotes: "",
+                            inspectionResult: "",
+                            afterCleaningPhoto: ""
                         });
                     }
                     existing.garmentPieceDetails = next;
@@ -4715,6 +4901,7 @@
                 name: selectedItem.name,
                 price: selectedItem.price,
                 qty: qty,
+                orderNo: trimOptionalText(currentOrderNo, 64),
                 hasConfiguredPrice: !!selectedItem.hasConfiguredPrice,
                 garmentPieceDetails: [],
                 editorOpen: false
@@ -4734,6 +4921,7 @@
                 name: manualName,
                 price: manualPrice,
                 qty: qty,
+                orderNo: trimOptionalText(currentOrderNo, 64),
                 garmentPieceDetails: [],
                 editorOpen: false
             });
@@ -6354,7 +6542,9 @@
             document.getElementById("addItemBtn").onclick = function (e) {
                 e.preventDefault();
                 e.stopPropagation();
-                addSelectedItemToOrder();
+                if (typeof window.addSelectedItemToOrder === "function") {
+                    window.addSelectedItemToOrder();
+                }
             };
             var catalogSearchInput = document.getElementById("catalogSearchInput");
             var catalogSearchClearBtn = document.getElementById("catalogSearchClearBtn");
@@ -6507,16 +6697,23 @@
 
                             return {
                                 pieceNo: pieceNo,
+                                orderNo: (piece && piece.orderNo ? String(piece.orderNo).trim() : String(line.orderNo || currentOrderNo || "").trim()),
+                                pieceId: normalizePieceIdentifier(piece && piece.pieceId ? String(piece.pieceId).trim() : "") || buildPieceIdentifier((piece && piece.orderNo ? String(piece.orderNo).trim() : String(line.orderNo || currentOrderNo || "").trim()), pieceNo),
                                 brandName: (piece && piece.brandName ? String(piece.brandName).trim() : ""),
                                 primaryColor: (piece && piece.primaryColor ? String(piece.primaryColor).trim() : ""),
                                 secondaryColor: (piece && piece.secondaryColor ? String(piece.secondaryColor).trim() : ""),
                                 pattern: (piece && piece.pattern ? String(piece.pattern).trim() : ""),
                                 existingDefects: (piece && piece.existingDefects ? String(piece.existingDefects).trim() : ""),
                                 defectRemarks: (piece && piece.defectRemarks ? String(piece.defectRemarks).trim() : ""),
-                                specialInstructions: (piece && piece.specialInstructions ? String(piece.specialInstructions).trim() : "")
+                                specialInstructions: (piece && piece.specialInstructions ? String(piece.specialInstructions).trim() : ""),
+                                beforeInspectionPhoto: (piece && piece.beforeInspectionPhoto ? String(piece.beforeInspectionPhoto).trim() : ""),
+                                stainLocation: (piece && piece.stainLocation ? String(piece.stainLocation).trim() : ""),
+                                inspectionNotes: (piece && piece.inspectionNotes ? String(piece.inspectionNotes).trim() : ""),
+                                inspectionResult: normalizeInspectionResultValue(piece && piece.inspectionResult ? String(piece.inspectionResult).trim() : ""),
+                                afterCleaningPhoto: (piece && piece.afterCleaningPhoto ? String(piece.afterCleaningPhoto).trim() : "")
                             };
                         }).filter(function (piece) {
-                            return !!(piece.brandName || piece.primaryColor || piece.secondaryColor || piece.pattern || piece.existingDefects || piece.defectRemarks || piece.specialInstructions);
+                            return !!(piece.brandName || piece.primaryColor || piece.secondaryColor || piece.pattern || piece.existingDefects || piece.defectRemarks || piece.specialInstructions || piece.beforeInspectionPhoto || piece.stainLocation || piece.inspectionNotes || piece.inspectionResult || piece.afterCleaningPhoto);
                         });
 
                         return {
