@@ -16,6 +16,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Microsoft.OpenApi.Models;
 
 namespace LMSWebUI
 {
@@ -73,6 +74,12 @@ namespace LMSWebUI
             // Add EF Core + Identity
             services.AddDbContext<ApplicationDbContext>(options =>
                 options.UseSqlServer(Configuration.GetConnectionString("DefaultConnection")));
+            services.AddDbContext<AiDbContext>(options =>
+                options.UseSqlServer(
+                    Configuration.GetConnectionString("DefaultConnection"),
+                    sqlServerOptions => sqlServerOptions
+                        .MigrationsAssembly("LMSWebUI.AI.Migrations")
+                        .MigrationsHistoryTable("__EFMigrationsHistory_Ai", "dbo")));
 
             services.AddIdentity<ApplicationUser, IdentityRole>(options =>
                 {
@@ -112,6 +119,15 @@ namespace LMSWebUI
 
             services.AddControllersWithViews()
                 .AddNewtonsoftJson();
+            services.AddSwaggerGen(options =>
+            {
+                options.SwaggerDoc("v1", new OpenApiInfo
+                {
+                    Title = "Laundry Management API",
+                    Version = "v1",
+                    Description = "Development API documentation for the laundry management application."
+                });
+            });
             services.AddHttpClient();
             services.AddHttpContextAccessor();
         }
@@ -137,6 +153,12 @@ namespace LMSWebUI
             if (env.IsDevelopment())
             {
                 app.UseDeveloperExceptionPage();
+                app.UseSwagger();
+                app.UseSwaggerUI(options =>
+                {
+                    options.SwaggerEndpoint("/swagger/v1/swagger.json", "Laundry Management API v1");
+                    options.RoutePrefix = "swagger";
+                });
             }
             else
             {
@@ -169,6 +191,7 @@ namespace LMSWebUI
             });
             app.UseEndpoints(endpoints =>
             {
+                endpoints.MapMcp("/mcp").RequireAuthorization();
                 endpoints.MapControllerRoute(
                     name: "default",
                     pattern: "{controller=Login}/{action=Login}/{id?}");
