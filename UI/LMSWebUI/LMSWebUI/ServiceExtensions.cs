@@ -1,4 +1,5 @@
 ﻿using LMSClientFactory.Helper;
+using LMSWebUI.Models.AI;
 using LMSWebUI.Services;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -22,6 +23,7 @@ namespace LMSWebUI
             this IServiceCollection services, IConfiguration configuration)
         {
             services.Configure<ServiceEndpointsOptions>(configuration.GetSection("Services"));
+            services.Configure<AiIntegrationOptions>(configuration.GetSection("AI"));
             services.AddTransient<ILoginApiClient, LoginApiClient>();
             services.AddTransient<ICustomerApiClient, CustomerApiClient>();
             services.AddTransient<IStoreConfigurationService, StoreConfigurationService>();
