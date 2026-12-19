@@ -1,9 +1,9 @@
 using System;
-using System.Linq;
+using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
 using LMSWebUI.Models.AI;
-using LMSWebUI.Services.AI;
+using LMSWebUI.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -15,11 +15,11 @@ namespace LMSWebUI.Controllers
     [Route("api/ai")]
     public sealed class AiRagController : ControllerBase
     {
-        private readonly IRagService _ragService;
+        private readonly IAiMasterApiClient _aiMasterApiClient;
 
-        public AiRagController(IRagService ragService)
+        public AiRagController(IAiMasterApiClient aiMasterApiClient)
         {
-            _ragService = ragService;
+            _aiMasterApiClient = aiMasterApiClient;
         }
 
         [HttpPost("ask")]
@@ -33,44 +33,51 @@ namespace LMSWebUI.Controllers
         {
             try
             {
-                var result = await _ragService.AnswerAsync(
-                    new RagQuestionRequest(request.Question),
+                var response = await _aiMasterApiClient.AskAsync<RagResponse>(
+                    request,
                     cancellationToken);
-
-                var response = new RagResponse
-                {
-                    Answer = result.Answer,
-                    Sources = result.Sources
-                        .Select(source => new RagResponseSource
-                        {
-                            DocumentId = source.DocumentId,
-                            FileName = source.FileName,
-                            ChunkSequence = source.ChunkSequence,
-                            Similarity = source.Similarity
-                        })
-                        .ToList()
-                };
-
-                return Ok(response);
+                return ToActionResult(response);
             }
-            catch (ArgumentException exception)
+            catch (UnauthorizedAccessException)
             {
-                return BadRequest(new ProblemDetails
+                return Unauthorized(new ProblemDetails
                 {
-                    Title = "Invalid RAG request.",
-                    Detail = exception.Message,
-                    Status = StatusCodes.Status400BadRequest
+                    Title = "Authentication required.",
+                    Detail = "Session expired. Please log in again.",
+                    Status = StatusCodes.Status401Unauthorized
                 });
             }
-            catch (InvalidOperationException exception)
+            catch (HttpRequestException)
             {
                 return StatusCode(StatusCodes.Status503ServiceUnavailable, new ProblemDetails
                 {
                     Title = "RAG service unavailable.",
-                    Detail = exception.Message,
+                    Detail = "Unable to reach the AI service.",
                     Status = StatusCodes.Status503ServiceUnavailable
                 });
             }
+        }
+
+        private ActionResult<RagResponse> ToActionResult(AiMasterApiResponse<RagResponse> response)
+        {
+            if (response.Payload is not null)
+            {
+                return StatusCode(response.StatusCode, response.Payload);
+            }
+
+            if (!string.IsNullOrWhiteSpace(response.RawContent))
+            {
+                return new ContentResult
+                {
+                    StatusCode = response.StatusCode,
+                    ContentType = string.IsNullOrWhiteSpace(response.ContentType)
+                        ? "application/json"
+                        : response.ContentType,
+                    Content = response.RawContent
+                };
+            }
+
+            return StatusCode(response.StatusCode);
         }
     }
 }

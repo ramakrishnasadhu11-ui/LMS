@@ -1,8 +1,11 @@
 ﻿using AutoMapper;
 using Lamar;
+using LMS.Master.BusinessSerive.AI;
 using LMS.Master.BusinessSerive.Data;
 using LMS.Master.BusinessSerive.Mapper;
+using LMS.Master.WebApi.Services.MCP;
 using LMS.Master.WebApi.Services;
+using ModelContextProtocol.AspNetCore;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
@@ -116,9 +119,17 @@ namespace LMS.Master.WebApi
                 });
 
             services.AddAuthorization();
+            services.AddMcpServer()
+                .WithHttpTransport()
+                .WithTools<LaundryRagMcpTools>();
+            services.Configure<AiIntegrationOptions>(Configuration.GetSection("AI"));
             services.AddHostedService<InspectionNotificationWorker>();
             services.AddDbContext<MasterDbContext>(options =>
                 options.UseSqlServer(Configuration.GetConnectionString("MasterDb")));
+            services.AddDbContext<AiDbContext>(options =>
+                options.UseSqlServer(
+                    Configuration.GetConnectionString("MasterDb"),
+                    sqlOptions => sqlOptions.MigrationsHistoryTable("__EFMigrationsHistory_Ai", "dbo")));
             LamarConfig.RegisterContainer(services);
 
             //services.Configure<MailConfiguration>(
@@ -227,6 +238,7 @@ namespace LMS.Master.WebApi
             });
             app.UseEndpoints(endpoints =>
             {
+                endpoints.MapMcp("/mcp").RequireAuthorization();
                 endpoints.MapControllers();
             });
         }

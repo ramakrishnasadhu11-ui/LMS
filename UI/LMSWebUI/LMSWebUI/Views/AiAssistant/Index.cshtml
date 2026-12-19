@@ -1,0 +1,582 @@
+@{
+    ViewData["Title"] = "AI Assistant";
+    Layout = "~/Views/Shared/_HeaderMenuItemsLayout.cshtml";
+}
+
+<section class="master-page ai-assistant-page">
+    <div class="master-box">
+        <div class="master-title">
+            <div class="master-title-content">
+                <div>
+                    <div class="master-title-main"><span class="master-title-icon"><i class="fa fa-comments-o" aria-hidden="true"></i></span>AI Assistant</div>
+                    <div class="master-subtitle">Ask grounded questions and get answers based on your uploaded business documents.</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="master-body">
+            <div class="master-panel full">
+                <div class="master-panel-head">
+                    <span class="master-panel-icon" aria-hidden="true"><i class="fa fa-question-circle-o"></i></span>
+                    <div>
+                        <div class="master-panel-title">Ask a Question</div>
+                        <p class="master-panel-subtitle">Use clear and specific questions for better answers.</p>
+                    </div>
+                </div>
+
+                <div class="master-form-row ask-grid">
+                    <div class="master-field" style="margin-bottom:0;">
+                        <label for="aiQuestion">Your question</label>
+                        <textarea id="aiQuestion"
+                                  class="form-control ask-input"
+                                  rows="4"
+                                  maxlength="4000"
+                                  placeholder="Example: What are the available laundry services and pricing rules?"></textarea>
+                        <div class="master-hint">Tip: Specific questions usually produce better results.</div>
+                    </div>
+
+                    <div class="ask-actions">
+                        <button type="button" class="master-btn" id="askAiBtn">
+                            <i class="fa fa-paper-plane" aria-hidden="true"></i> Ask AI Assistant
+                        </button>
+                        <div id="aiAskState" class="master-hint" aria-live="polite"></div>
+                    </div>
+                </div>
+
+                <div id="aiLoadingIndicator" class="ai-loading" style="display:none;" aria-live="polite">
+                    <i class="fa fa-spinner fa-spin" aria-hidden="true"></i>
+                    <span>Generating answer from your knowledge base...</span>
+                </div>
+            </div>
+
+            <div class="master-panel full" id="aiAskResult" style="display:none;"></div>
+
+            <div class="master-panel full" id="aiAnswerPanel" style="display:none;">
+                <div class="master-panel-head">
+                    <span class="master-panel-icon" aria-hidden="true"><i class="fa fa-lightbulb-o"></i></span>
+                    <div>
+                        <div class="master-panel-title">AI Response</div>
+                        <p class="master-panel-subtitle">Grounded response generated from document context.</p>
+                    </div>
+                </div>
+
+                <div class="chat-thread">
+                    <div class="chat-bubble user" id="aiQuestionEchoWrap" style="display:none;">
+                        <div class="chat-bubble-header">You asked</div>
+                        <div class="chat-bubble-body" id="aiQuestionEcho"></div>
+                    </div>
+
+                    <div class="chat-bubble assistant">
+                        <div class="chat-bubble-header">Assistant answer</div>
+                        <div id="aiAnswerText" class="chat-bubble-body ai-answer-text"></div>
+                    </div>
+                </div>
+
+                <div id="aiSourcesWrap" class="sources-wrap" style="display:none;">
+                    <h4 class="sources-title"><i class="fa fa-files-o" aria-hidden="true"></i> Source Documents</h4>
+                    <div id="aiSourcesList" class="sources-grid"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<style>
+    .ai-assistant-page,
+    .ai-assistant-page input,
+    .ai-assistant-page button,
+    .ai-assistant-page label,
+    .ai-assistant-page select,
+    .ai-assistant-page div,
+    .ai-assistant-page p,
+    .ai-assistant-page span,
+    .ai-assistant-page textarea,
+    .ai-assistant-page table {
+        font-family: Arial, Helvetica, sans-serif;
+        box-sizing: border-box;
+    }
+
+    .ai-assistant-page.master-page {
+        padding: 14px;
+        background: linear-gradient(180deg, #f2f6ff 0%, #f8fbff 240px, #f7f9fc 100%);
+    }
+
+    .ai-assistant-page .master-box {
+        max-width: 1240px;
+        margin: 0 auto;
+        background: #ffffff;
+        border-radius: 16px;
+        border: 1px solid #d4e0f6;
+        box-shadow: 0 16px 32px rgba(8, 35, 85, 0.10);
+        overflow: hidden;
+    }
+
+    .ai-assistant-page .master-title {
+        background: linear-gradient(125deg, #081f50 0%, #123b91 62%, #1d58bf 100%);
+        color: #fff;
+        padding: 14px 18px;
+    }
+
+    .ai-assistant-page .master-title-content {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+    }
+
+    .ai-assistant-page .master-title-main {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 21px;
+        font-weight: 700;
+        letter-spacing: 0.2px;
+    }
+
+    .ai-assistant-page .master-title-icon {
+        width: 34px;
+        height: 34px;
+        border-radius: 10px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 16px;
+        background: rgba(255, 255, 255, 0.18);
+        border: 1px solid rgba(255, 255, 255, 0.28);
+    }
+
+    .ai-assistant-page .master-subtitle {
+        margin: 4px 0 0;
+        font-size: 12px;
+        color: rgba(255, 255, 255, 0.95);
+        font-weight: 500;
+    }
+
+    .ai-assistant-page .master-body {
+        padding: 14px;
+    }
+
+    .ai-assistant-page .master-panel {
+        border: 1px solid #d6e2f6;
+        border-radius: 12px;
+        padding: 10px;
+        background: linear-gradient(180deg, #ffffff 0%, #fbfdff 100%);
+        box-shadow: 0 8px 18px rgba(11, 45, 99, 0.06);
+        margin-bottom: 12px;
+    }
+
+    .ai-assistant-page .master-panel.full {
+        margin-bottom: 0;
+    }
+
+    .ai-assistant-page .master-panel-head {
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+        margin-bottom: 8px;
+    }
+
+    .ai-assistant-page .master-panel-icon {
+        width: 30px;
+        height: 30px;
+        border-radius: 9px;
+        border: 1px solid #d3dff4;
+        background: #f4f8ff;
+        color: #1f4f9d;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 14px;
+        flex-shrink: 0;
+    }
+
+    .ai-assistant-page .master-panel-title {
+        font-size: 14px;
+        font-weight: 700;
+        margin-bottom: 3px;
+        color: #143f93;
+    }
+
+    .ai-assistant-page .master-panel-subtitle {
+        margin: 0;
+        font-size: 12px;
+        color: #6077a1;
+    }
+
+    .ai-assistant-page .master-field {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+    }
+
+    .ai-assistant-page .master-field label {
+        font-size: 12px;
+        font-weight: 600;
+        color: #2b4678;
+    }
+
+    .ai-assistant-page .master-form-row {
+        display: grid;
+        grid-template-columns: 1fr 240px;
+        gap: 8px;
+        align-items: end;
+    }
+
+    .ai-assistant-page .ask-grid {
+        margin-bottom: 0;
+    }
+
+    .ai-assistant-page .ask-input {
+        border: 1px solid #c9d7ed;
+        border-radius: 6px;
+        min-height: 110px;
+        padding: 7px 9px;
+        background: #ffffff;
+        color: #17335d;
+        width: 100%;
+        resize: vertical;
+        box-shadow: none;
+    }
+
+    .ai-assistant-page .ask-input:focus {
+        outline: none;
+        border-color: #3e78d3;
+        box-shadow: 0 0 0 3px rgba(49, 112, 206, 0.14);
+    }
+
+    .ai-assistant-page .ask-actions {
+        display: grid;
+        gap: 8px;
+    }
+
+    .ai-assistant-page .master-btn {
+        min-height: 36px;
+        border: 1px solid #1f59bc;
+        border-radius: 6px;
+        background: linear-gradient(180deg, #2d6fd0 0%, #215dbb 100%);
+        color: #fff;
+        font-weight: 600;
+        cursor: pointer;
+        padding: 0 14px;
+        transition: transform 0.14s ease, box-shadow 0.14s ease, filter 0.14s ease;
+        display: inline-flex;
+        justify-content: center;
+        align-items: center;
+        gap: 7px;
+        width: 100%;
+    }
+
+    .ai-assistant-page .master-btn:hover:not(:disabled) {
+        filter: brightness(1.02);
+        transform: translateY(-1px);
+        box-shadow: 0 6px 14px rgba(24, 74, 156, 0.18);
+    }
+
+    .ai-assistant-page .master-btn:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+        transform: none;
+        box-shadow: none;
+    }
+
+    .ai-assistant-page .master-hint {
+        font-size: 12px;
+        color: #5c7097;
+    }
+
+    .ai-assistant-page .ai-loading {
+        margin-top: 10px;
+        padding: 9px 11px;
+        border: 1px solid #d8e4fb;
+        border-radius: 10px;
+        background: #f7faff;
+        color: #2a4575;
+        font-size: 12px;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .ai-assistant-page .chat-thread {
+        display: grid;
+        gap: 10px;
+    }
+
+    .ai-assistant-page .chat-bubble {
+        border: 1px solid #d8e3f7;
+        border-radius: 10px;
+        padding: 9px 11px;
+        background: #f7faff;
+    }
+
+    .ai-assistant-page .chat-bubble.assistant {
+        background: #ffffff;
+        border-color: #d7e3f7;
+    }
+
+    .ai-assistant-page .chat-bubble-header {
+        font-size: 12px;
+        font-weight: 700;
+        color: #123b91;
+        margin-bottom: 4px;
+    }
+
+    .ai-assistant-page .chat-bubble-body {
+        color: #2a406d;
+        line-height: 1.5;
+        white-space: pre-wrap;
+        word-break: break-word;
+    }
+
+    .ai-assistant-page .sources-wrap {
+        margin-top: 10px;
+    }
+
+    .ai-assistant-page .sources-title {
+        margin: 0 0 8px;
+        font-size: 13px;
+        font-weight: 700;
+        color: #123a87;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+    .ai-assistant-page .sources-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+        gap: 8px;
+    }
+
+    .ai-assistant-page .source-card {
+        border: 1px solid #d8e3fa;
+        border-radius: 10px;
+        padding: 9px 11px;
+        background: #f7faff;
+        font-size: 12px;
+        color: #2a406d;
+    }
+
+    .ai-assistant-page .source-file {
+        font-weight: 700;
+        color: #123b91;
+        margin-bottom: 4px;
+        display: block;
+        word-break: break-word;
+    }
+
+    .ai-assistant-page .source-meta {
+        color: #5f739c;
+        line-height: 1.4;
+    }
+
+    .ai-assistant-page .alert {
+        margin-bottom: 0;
+    }
+
+    @@media (max-width: 991px) {
+        .ai-assistant-page .master-form-row {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    @@media (max-width: 767px) {
+        .ai-assistant-page.master-page {
+            padding: 12px;
+        }
+
+        .ai-assistant-page .master-title-main {
+            font-size: 20px;
+        }
+
+        .ai-assistant-page .sources-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
+
+@section Scripts {
+<script>
+(function () {
+    var askButton = document.getElementById('askAiBtn');
+    var questionInput = document.getElementById('aiQuestion');
+    var stateLabel = document.getElementById('aiAskState');
+    var loadingIndicator = document.getElementById('aiLoadingIndicator');
+    var resultBox = document.getElementById('aiAskResult');
+    var answerPanel = document.getElementById('aiAnswerPanel');
+    var questionEchoWrap = document.getElementById('aiQuestionEchoWrap');
+    var questionEcho = document.getElementById('aiQuestionEcho');
+    var answerText = document.getElementById('aiAnswerText');
+    var sourcesWrap = document.getElementById('aiSourcesWrap');
+    var sourcesList = document.getElementById('aiSourcesList');
+
+    var isSubmitting = false;
+
+    function setBusyState(busy) {
+        isSubmitting = busy;
+        askButton.disabled = busy;
+        questionInput.disabled = busy;
+        stateLabel.textContent = busy ? 'Please wait...' : '';
+        loadingIndicator.style.display = busy ? 'inline-flex' : 'none';
+    }
+
+    function escapeHtml(value) {
+        if (value === null || value === undefined) {
+            return '';
+        }
+
+        return String(value)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
+    function showMessage(type, message) {
+        resultBox.style.display = 'block';
+        resultBox.className = 'master-panel full';
+        resultBox.innerHTML = '';
+
+        var alert = document.createElement('div');
+        alert.className = type === 'success' ? 'alert alert-success' : 'alert alert-danger';
+        alert.style.marginBottom = '0';
+        alert.textContent = message;
+        resultBox.appendChild(alert);
+    }
+
+    function hideResult() {
+        resultBox.style.display = 'none';
+        resultBox.innerHTML = '';
+    }
+
+    function renderSources(sources) {
+        sourcesList.innerHTML = '';
+
+        if (!Array.isArray(sources) || sources.length === 0) {
+            sourcesWrap.style.display = 'none';
+            return;
+        }
+
+        for (var i = 0; i < sources.length; i++) {
+            var source = sources[i] || {};
+            var item = document.createElement('div');
+            item.className = 'source-card';
+
+            var fileName = source.fileName || 'Unknown document';
+            var chunkSequence = source.chunkSequence;
+            var similarity = source.similarity;
+
+            var similarityText = 'N/A';
+            if (typeof similarity === 'number' && !isNaN(similarity)) {
+                similarityText = similarity.toFixed(4);
+            }
+
+            item.innerHTML =
+                '<span class="source-file">' + escapeHtml(fileName) + '</span>' +
+                '<div class="source-meta">Chunk sequence: ' + escapeHtml(chunkSequence) + '</div>' +
+                '<div class="source-meta">Similarity: ' + escapeHtml(similarityText) + '</div>';
+
+            sourcesList.appendChild(item);
+        }
+
+        sourcesWrap.style.display = 'block';
+    }
+
+    function showAnswer(payload) {
+        answerText.textContent = payload.answer || '';
+        questionEcho.textContent = (questionInput.value || '').trim();
+        questionEchoWrap.style.display = questionEcho.textContent.length > 0 ? 'block' : 'none';
+        renderSources(payload.sources || []);
+        answerPanel.style.display = 'block';
+    }
+
+    function getFriendlyError(status, payload) {
+        if (status === 401) {
+            return 'Session expired. Please log in again.';
+        }
+
+        if (status >= 500) {
+            return 'AI service is currently unavailable. Please try again.';
+        }
+
+        if (payload && typeof payload === 'object') {
+            if (typeof payload.detail === 'string' && payload.detail.trim().length > 0) {
+                return payload.detail;
+            }
+
+            if (typeof payload.error === 'string' && payload.error.trim().length > 0) {
+                return payload.error;
+            }
+
+            if (typeof payload.title === 'string' && payload.title.trim().length > 0) {
+                return payload.title;
+            }
+        }
+
+        return 'Unable to get an answer right now. Please revise the question and try again.';
+    }
+
+    async function askQuestion() {
+        if (isSubmitting) {
+            return;
+        }
+
+        hideResult();
+        answerPanel.style.display = 'none';
+        questionEchoWrap.style.display = 'none';
+        sourcesList.innerHTML = '';
+
+        var question = (questionInput.value || '').trim();
+        if (question.length < 3) {
+            showMessage('error', 'Please enter a question with at least 3 characters.');
+            return;
+        }
+
+        setBusyState(true);
+        try {
+            var response = await fetch('/api/ai/ask', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json'
+                },
+                credentials: 'same-origin',
+                body: JSON.stringify({ question: question })
+            });
+
+            var raw = await response.text();
+            var payload = null;
+            if (raw) {
+                try {
+                    payload = JSON.parse(raw);
+                } catch (_ignored) {
+                    payload = null;
+                }
+            }
+
+            if (response.ok && payload && typeof payload.answer === 'string') {
+                showAnswer(payload);
+                showMessage('success', 'Answer generated successfully.');
+                return;
+            }
+
+            showMessage('error', getFriendlyError(response.status, payload));
+        } catch (_networkError) {
+            showMessage('error', 'Unable to reach the AI service. Please check your connection and try again.');
+        } finally {
+            setBusyState(false);
+        }
+    }
+
+    askButton.addEventListener('click', askQuestion);
+    questionInput.addEventListener('keydown', function (event) {
+        if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
+            event.preventDefault();
+            askQuestion();
+        }
+    });
+})();
+</script>
+}
