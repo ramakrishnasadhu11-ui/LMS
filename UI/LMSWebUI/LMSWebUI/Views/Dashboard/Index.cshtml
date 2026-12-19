@@ -3936,6 +3936,24 @@
                         </div>
                     </section>
 
+                    <section class="admin-menu-section" aria-labelledby="adminGroupAiManagement">
+                        <h3 class="admin-menu-section-title" id="adminGroupAiManagement">AI Management</h3>
+                        <p class="admin-menu-section-desc">Manage your laundry business knowledge and get intelligent answers using AI.</p>
+                        <div class="admin-menu-grid">
+                            <div class="admin-menu-card @(IsActiveAdminMenu("Index", "AiDocumentManagement") ? "active" : string.Empty)">
+                                <p class="admin-menu-card-title">AI Document Management</p>
+                                <p class="admin-menu-card-desc">Upload and manage PDF, Word and Excel documents for AI knowledge.</p>
+                                <button type="button" class="admin-menu-btn" onclick="location.href='@Url.Action("Index", "AiDocumentManagement")'">Open</button>
+                            </div>
+
+                            <div class="admin-menu-card @(IsActiveAdminMenu("Index", "AiAssistant") ? "active" : string.Empty)">
+                                <p class="admin-menu-card-title">AI Assistant</p>
+                                <p class="admin-menu-card-desc">Ask questions about laundry operations, pricing, services and uploaded business documents.</p>
+                                <button type="button" class="admin-menu-btn" onclick="location.href='@Url.Action("Index", "AiAssistant")'">Open</button>
+                            </div>
+                        </div>
+                    </section>
+
                     <div class="reports-panel">
                         <h3 class="reports-panel-title">Reports</h3>
                         <p class="reports-panel-desc">Use grouped reports to avoid confusion. Start with Operations and Finance, then drill down.</p>

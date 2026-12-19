@@ -50,6 +50,7 @@ namespace LMSWebUI
             services.AddSingleton<IDocumentChunker, DocumentChunker>();
             services.AddTransient<ILoginApiClient, LoginApiClient>();
             services.AddTransient<ICustomerApiClient, CustomerApiClient>();
+            services.AddTransient<IAiMasterApiClient, AiMasterApiClient>();
             services.AddTransient<IStoreConfigurationService, StoreConfigurationService>();
             services.AddSingleton<ICustomerPhoneService, CustomerPhoneService>();
             // Currency resolution service and caching

@@ -1,7 +1,18 @@
-﻿<ul class="sidebar-menu" data-widget="tree">
+﻿@using Microsoft.AspNetCore.Http
+@{
+    var userRole = Context?.Session?.GetString("UserRole") ?? string.Empty;
+    var isAdminUser = string.Equals(userRole, "Admin", StringComparison.OrdinalIgnoreCase);
+    var isSuperAdminUser = string.Equals(userRole, "SuperAdmin", StringComparison.OrdinalIgnoreCase);
+}
+
+<ul class="sidebar-menu" data-widget="tree">
 <!-- Optionally, you can add icons to the links -->
 <li><a href="/Dashboard/Index"><i class="fa fa-dashboard"></i> <span>Customer</span></a></li>
 <li><a href="/Reports/Index"><i class="fa fa-bar-chart"></i> <span>Reports</span></a></li>
+@if (isAdminUser || isSuperAdminUser)
+{
+<li><a href="/AiDocumentManagement/Index"><i class="fa fa-file-text-o"></i> <span>AI Document Management</span></a></li>
+}
 <li><a href="/Dashboard/Index"><i class="fa fa-dashboard"></i> <span>SetUp</span></a></li>
 <li><a href="/Dashboard/Index"><i class="fa fa-dashboard"></i> <span>Support</span></a></li>
 </ul>

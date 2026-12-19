@@ -192,6 +192,7 @@ namespace LMSWebUI
             app.UseEndpoints(endpoints =>
             {
                 endpoints.MapMcp("/mcp").RequireAuthorization();
+                endpoints.MapControllers();
                 endpoints.MapControllerRoute(
                     name: "default",
                     pattern: "{controller=Login}/{action=Login}/{id?}");
