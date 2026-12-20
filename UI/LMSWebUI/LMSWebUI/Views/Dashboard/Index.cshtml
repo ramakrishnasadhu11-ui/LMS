@@ -1971,6 +1971,140 @@
         box-shadow: 0 0 0 1px color-mix(in srgb, var(--els-primary) 40%, transparent);
     }
 
+    .ai-workspace-shell {
+        border: 1px solid var(--els-border);
+        border-radius: 12px;
+        background: linear-gradient(180deg, #f8fbff 0%, #ffffff 48%);
+        padding: 14px;
+    }
+
+    .ai-workspace-welcome {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 12px;
+        border: 1px solid #d6e4fb;
+        border-radius: 10px;
+        background: linear-gradient(135deg, #eff5ff 0%, #f9fbff 100%);
+        padding: 12px;
+        margin-bottom: 12px;
+    }
+
+    .ai-workspace-welcome-title {
+        margin: 0;
+        font-size: 15px;
+        font-weight: 700;
+        color: var(--els-primary-dark);
+    }
+
+    .ai-workspace-welcome-text {
+        margin: 4px 0 0;
+        font-size: 12px;
+        color: var(--els-text-muted, #6b7280);
+    }
+
+    .ai-workspace-badge {
+        border: 1px solid #cfe0ff;
+        border-radius: 999px;
+        background: #ffffff;
+        color: var(--els-primary-dark);
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.3px;
+        text-transform: uppercase;
+        padding: 5px 9px;
+        white-space: nowrap;
+    }
+
+    .ai-workspace-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+        gap: 10px;
+    }
+
+    .ai-workspace-card {
+        border: 1px solid #d6e3f7;
+        border-radius: 10px;
+        background: #ffffff;
+        padding: 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        min-height: 170px;
+        transition: transform 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .ai-workspace-card:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 8px 20px rgba(0, 0, 0, 0.08);
+    }
+
+    .ai-workspace-card.active {
+        border-color: var(--els-primary);
+        box-shadow: 0 0 0 1px color-mix(in srgb, var(--els-primary) 40%, transparent);
+    }
+
+    @@media (max-width: 767px) {
+        .ai-workspace-shell {
+            padding: 10px;
+        }
+
+        .ai-workspace-welcome {
+            flex-direction: column;
+        }
+
+        .ai-workspace-badge {
+            align-self: flex-start;
+        }
+
+        .ai-workspace-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    .ai-workspace-icon {
+        width: 30px;
+        height: 30px;
+        border-radius: 8px;
+        border: 1px solid #d5e0f3;
+        background: #f3f8ff;
+        color: var(--els-primary);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 14px;
+    }
+
+    .ai-workspace-title {
+        margin: 0;
+        font-size: 14px;
+        font-weight: 700;
+        color: var(--els-text);
+    }
+
+    .ai-workspace-desc {
+        margin: 0;
+        font-size: 12px;
+        color: var(--els-text-muted, #6b7280);
+        min-height: 34px;
+    }
+
+    .ai-workspace-btn {
+        margin-top: auto;
+        min-height: 36px;
+        border: 1px solid transparent;
+        border-radius: 8px;
+        background: linear-gradient(180deg, var(--els-primary-light) 0%, var(--els-primary) 100%);
+        color: #fff;
+        font-weight: 600;
+        cursor: pointer;
+        padding: 0 12px;
+    }
+
+    .ai-workspace-btn:hover {
+        filter: brightness(0.97);
+    }
+
     .reports-panel {
         margin-top: 20px;
         border: 1px solid var(--els-border);
@@ -3937,19 +4071,45 @@
                     </section>
 
                     <section class="admin-menu-section" aria-labelledby="adminGroupAiManagement">
-                        <h3 class="admin-menu-section-title" id="adminGroupAiManagement">AI Management</h3>
-                        <p class="admin-menu-section-desc">Manage your laundry business knowledge and get intelligent answers using AI.</p>
-                        <div class="admin-menu-grid">
-                            <div class="admin-menu-card @(IsActiveAdminMenu("Index", "AiDocumentManagement") ? "active" : string.Empty)">
-                                <p class="admin-menu-card-title">AI Document Management</p>
-                                <p class="admin-menu-card-desc">Upload and manage PDF, Word and Excel documents for AI knowledge.</p>
-                                <button type="button" class="admin-menu-btn" onclick="location.href='@Url.Action("Index", "AiDocumentManagement")'">Open</button>
+                        <h3 class="admin-menu-section-title" id="adminGroupAiManagement">AI Workspace</h3>
+                        <p class="admin-menu-section-desc">Use one workspace to manage AI knowledge, ask operational questions, and explore guided analytics prompts.</p>
+                        <div class="ai-workspace-shell">
+                            <div class="ai-workspace-welcome">
+                                <div>
+                                    <h4 class="ai-workspace-welcome-title">Welcome to LMS AI Workspace</h4>
+                                    <p class="ai-workspace-welcome-text">Start by uploading business documents, then ask AI for revenue trends, customer behavior, and laundry operations guidance.</p>
+                                </div>
+                                <span class="ai-workspace-badge">Admin Workspace</span>
                             </div>
 
-                            <div class="admin-menu-card @(IsActiveAdminMenu("Index", "AiAssistant") ? "active" : string.Empty)">
-                                <p class="admin-menu-card-title">AI Assistant</p>
-                                <p class="admin-menu-card-desc">Ask questions about laundry operations, pricing, services and uploaded business documents.</p>
-                                <button type="button" class="admin-menu-btn" onclick="location.href='@Url.Action("Index", "AiAssistant")'">Open</button>
+                            <div class="ai-workspace-grid">
+                                <div class="ai-workspace-card @(IsActiveAdminMenu("Index", "AiDocumentManagement") ? "active" : string.Empty)">
+                                    <span class="ai-workspace-icon" aria-hidden="true"><i class="fa fa-file-text-o"></i></span>
+                                    <p class="ai-workspace-title">AI Document Management</p>
+                                    <p class="ai-workspace-desc">Upload and maintain PDF, Word, and Excel files used by AI answers.</p>
+                                    <button type="button" class="ai-workspace-btn" onclick="location.href='@Url.Action("Index", "AiDocumentManagement")'">Open</button>
+                                </div>
+
+                                <div class="ai-workspace-card @(IsActiveAdminMenu("Index", "AiAssistant") ? "active" : string.Empty)">
+                                    <span class="ai-workspace-icon" aria-hidden="true"><i class="fa fa-comments-o"></i></span>
+                                    <p class="ai-workspace-title">AI Assistant</p>
+                                    <p class="ai-workspace-desc">Ask grounded questions about services, pricing, workflows, and business documents.</p>
+                                    <button type="button" class="ai-workspace-btn" onclick="location.href='@Url.Action("Index", "AiAssistant")'">Open</button>
+                                </div>
+
+                                <div class="ai-workspace-card @(IsActiveAdminMenu("Index", "AiAssistant") ? "active" : string.Empty)">
+                                    <span class="ai-workspace-icon" aria-hidden="true"><i class="fa fa-line-chart"></i></span>
+                                    <p class="ai-workspace-title">Business Analytics</p>
+                                    <p class="ai-workspace-desc">Open AI Assistant with a business analytics starter prompt for trend analysis.</p>
+                                    <button type="button" class="ai-workspace-btn" onclick="location.href='@Url.Action("Index", "AiAssistant", new { q = "Give me business analytics summary for revenue, pending payments, and order trends for this store." })'">Open</button>
+                                </div>
+
+                                <div class="ai-workspace-card @(IsActiveAdminMenu("Index", "AiAssistant") ? "active" : string.Empty)">
+                                    <span class="ai-workspace-icon" aria-hidden="true"><i class="fa fa-users"></i></span>
+                                    <p class="ai-workspace-title">Customer Insights</p>
+                                    <p class="ai-workspace-desc">Open AI Assistant with a customer insights starter prompt for engagement analysis.</p>
+                                    <button type="button" class="ai-workspace-btn" onclick="location.href='@Url.Action("Index", "AiAssistant", new { q = "Give me customer insights including active customers, repeat orders, and low engagement risk." })'">Open</button>
+                                </div>
                             </div>
                         </div>
                     </section>

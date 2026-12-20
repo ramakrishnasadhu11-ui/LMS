@@ -1,15 +1,16 @@
 @{
     ViewData["Title"] = "AI Document Management";
     Layout = "~/Views/Shared/_HeaderMenuItemsLayout.cshtml";
+    var maxUploadSizeMb = Convert.ToInt32(ViewData["AiMaxUploadSizeMb"] ?? 25);
 }
 
-<section class="master-page ai-doc-page">
+<section class="master-page ai-doc-page" data-max-upload-mb="@maxUploadSizeMb">
     <div class="master-box">
         <div class="master-title">
             <div class="master-title-content">
                 <div>
                     <div class="master-title-main"><span class="master-title-icon"><i class="fa fa-upload" aria-hidden="true"></i></span>AI Document Management</div>
-                    <div class="master-subtitle">Manage knowledge documents used by your AI Assistant.</div>
+                    <div class="master-subtitle">Upload and manage your tenant-wide AI knowledge documents for assistant responses.</div>
                 </div>
             </div>
         </div>
@@ -20,7 +21,7 @@
                     <span class="master-panel-icon" aria-hidden="true"><i class="fa fa-file-text-o"></i></span>
                     <div>
                         <div class="master-panel-title">Upload Document</div>
-                        <p class="master-panel-subtitle">Upload PDF, Word, or Excel files for AI search and answers.</p>
+                        <p class="master-panel-subtitle">Supported formats: PDF, DOC, DOCX, XLS, XLSX, CSV.</p>
                     </div>
                 </div>
 
@@ -40,11 +41,62 @@
                     </div>
                 </div>
 
-                <div class="master-hint" style="margin-top:8px;">Supported formats: PDF, DOC, DOCX, XLS, XLSX, CSV.</div>
+                <div class="master-hint" style="margin-top:8px;">Maximum file size: <b>@maxUploadSizeMb MB</b>.</div>
                 <div id="aiUploadState" class="master-hint" style="margin-top:4px;"></div>
+
+                <div id="aiUploadProgressWrap" class="upload-progress-wrap" style="display:none;">
+                    <div class="upload-progress-label"><span>Upload progress</span><span id="aiUploadPercent">0%</span></div>
+                    <div class="upload-progress-track">
+                        <div id="aiUploadProgressBar" class="upload-progress-bar"></div>
+                    </div>
+                </div>
             </div>
 
             <div class="master-panel full" id="aiUploadResult" style="display:none;"></div>
+
+            <div class="master-panel full" id="aiDocumentsPanel">
+                <div class="master-panel-head">
+                    <span class="master-panel-icon" aria-hidden="true"><i class="fa fa-files-o"></i></span>
+                    <div>
+                        <div class="master-panel-title">Uploaded Documents</div>
+                        <p class="master-panel-subtitle">Documents are visible across stores within the same tenant.</p>
+                    </div>
+                </div>
+
+                <div class="documents-toolbar">
+                    <div class="master-field documents-search-field">
+                        <label for="aiDocumentsSearch">Search by file name</label>
+                        <input type="text" id="aiDocumentsSearch" placeholder="Example: pricing, policy, invoice" maxlength="160" />
+                    </div>
+                    <button type="button" class="master-btn secondary" id="aiDocumentsSearchBtn"><i class="fa fa-search" aria-hidden="true"></i> Search</button>
+                </div>
+
+                <div id="aiDocumentsLoading" class="docs-state" style="display:none;">Loading documents...</div>
+                <div id="aiDocumentsError" class="docs-state error" style="display:none;">
+                    <div id="aiDocumentsErrorText"></div>
+                    <button type="button" class="master-btn secondary retry" id="aiDocumentsRetryBtn">Retry</button>
+                </div>
+                <div id="aiDocumentsEmpty" class="docs-state" style="display:none;">No AI documents found for this tenant.</div>
+
+                <div class="docs-table-wrap" id="aiDocumentsTableWrap" style="display:none;">
+                    <table class="docs-table">
+                        <thead>
+                            <tr>
+                                <th>File Name</th>
+                                <th>Uploaded</th>
+                                <th>Chunks</th>
+                            </tr>
+                        </thead>
+                        <tbody id="aiDocumentsRows"></tbody>
+                    </table>
+                </div>
+
+                <div class="docs-pagination" id="aiDocumentsPagination" style="display:none;">
+                    <button type="button" class="master-btn secondary page-btn" id="aiDocsPrevBtn">Previous</button>
+                    <div class="page-meta" id="aiDocsPageMeta"></div>
+                    <button type="button" class="master-btn secondary page-btn" id="aiDocsNextBtn">Next</button>
+                </div>
+            </div>
         </div>
     </div>
 </section>
@@ -57,7 +109,10 @@
     .ai-doc-page select,
     .ai-doc-page div,
     .ai-doc-page p,
-    .ai-doc-page span {
+    .ai-doc-page span,
+    .ai-doc-page table,
+    .ai-doc-page th,
+    .ai-doc-page td {
         font-family: Arial, Helvetica, sans-serif;
         box-sizing: border-box;
     }
@@ -121,6 +176,8 @@
 
     .ai-doc-page .master-body {
         padding: 14px;
+        display: grid;
+        gap: 12px;
     }
 
     .ai-doc-page .master-panel {
@@ -129,11 +186,6 @@
         padding: 10px;
         background: linear-gradient(180deg, #ffffff 0%, #fbfdff 100%);
         box-shadow: 0 8px 18px rgba(11, 45, 99, 0.06);
-        margin-bottom: 12px;
-    }
-
-    .ai-doc-page .master-panel.full {
-        margin-bottom: 0;
     }
 
     .ai-doc-page .master-panel-head {
@@ -205,10 +257,6 @@
         align-items: end;
     }
 
-    .ai-doc-page .upload-grid {
-        margin-bottom: 0;
-    }
-
     .ai-doc-page .upload-actions {
         display: flex;
         gap: 8px;
@@ -231,6 +279,12 @@
         width: 100%;
     }
 
+    .ai-doc-page .master-btn.secondary {
+        background: linear-gradient(180deg, #f6f9ff 0%, #edf3ff 100%);
+        color: #1a4a96;
+        border-color: #c9d9f3;
+    }
+
     .ai-doc-page .master-btn:hover:not(:disabled) {
         filter: brightness(1.02);
         transform: translateY(-1px);
@@ -249,17 +303,130 @@
         color: #5c7097;
     }
 
+    .upload-progress-wrap {
+        margin-top: 10px;
+    }
+
+    .upload-progress-label {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-size: 12px;
+        color: #2c4f86;
+        margin-bottom: 4px;
+        font-weight: 600;
+    }
+
+    .upload-progress-track {
+        width: 100%;
+        background: #e7eefb;
+        border: 1px solid #d2e0f5;
+        border-radius: 999px;
+        overflow: hidden;
+        height: 10px;
+    }
+
+    .upload-progress-bar {
+        width: 0;
+        height: 100%;
+        background: linear-gradient(90deg, #2f72d3 0%, #4f92ec 100%);
+        transition: width 0.12s ease;
+    }
+
+    .documents-toolbar {
+        display: grid;
+        grid-template-columns: 1fr 140px;
+        gap: 8px;
+        margin-bottom: 10px;
+        align-items: end;
+    }
+
+    .docs-state {
+        border: 1px dashed #cfe0f8;
+        border-radius: 10px;
+        background: #f8fbff;
+        color: #335d9b;
+        padding: 14px;
+        font-size: 13px;
+    }
+
+    .docs-state.error {
+        border-color: #f0c8c8;
+        background: #fff8f8;
+        color: #983333;
+        display: grid;
+        gap: 10px;
+    }
+
+    .docs-state .retry {
+        width: 120px;
+    }
+
+    .docs-table-wrap {
+        overflow-x: auto;
+        border: 1px solid #d8e4f8;
+        border-radius: 10px;
+    }
+
+    .docs-table {
+        width: 100%;
+        border-collapse: collapse;
+        min-width: 640px;
+        background: #fff;
+    }
+
+    .docs-table th,
+    .docs-table td {
+        padding: 10px 12px;
+        border-bottom: 1px solid #e6eefb;
+        text-align: left;
+        font-size: 12px;
+        color: #27426f;
+    }
+
+    .docs-table th {
+        background: #f4f8ff;
+        color: #173f82;
+        font-weight: 700;
+    }
+
+    .docs-table tr:last-child td {
+        border-bottom: none;
+    }
+
+    .docs-file-name {
+        font-weight: 700;
+        color: #1e4d95;
+        word-break: break-word;
+    }
+
+    .docs-pagination {
+        margin-top: 10px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .docs-pagination .page-btn {
+        width: 120px;
+    }
+
+    .docs-pagination .page-meta {
+        font-size: 12px;
+        color: #4a6290;
+        text-align: center;
+        flex: 1;
+    }
+
     .ai-doc-page .alert {
         margin-bottom: 0;
     }
 
     @@media (max-width: 900px) {
-        .ai-doc-page .master-form-row {
+        .ai-doc-page .master-form-row,
+        .documents-toolbar {
             grid-template-columns: 1fr;
-        }
-
-        .ai-doc-page .upload-actions {
-            width: 100%;
         }
     }
 
@@ -271,188 +438,407 @@
         .ai-doc-page .master-title-main {
             font-size: 20px;
         }
+
+        .docs-pagination {
+            flex-direction: column;
+            align-items: stretch;
+        }
+
+        .docs-pagination .page-btn {
+            width: 100%;
+        }
     }
 </style>
 
 @section Scripts {
 <script>
 (function () {
-    function initializeAiUploadHandlers() {
-        var fileInput = document.getElementById('aiDocumentFile');
-        var uploadBtn = document.getElementById('aiUploadBtn');
-        var stateLabel = document.getElementById('aiUploadState');
-        var resultBox = document.getElementById('aiUploadResult');
-        var fileLabel = document.getElementById('selectedAiFileLabel');
+    var pageRoot = document.querySelector('.ai-doc-page');
+    var maxUploadMb = Number((pageRoot && pageRoot.getAttribute('data-max-upload-mb')) || '25');
+    if (!isFinite(maxUploadMb) || maxUploadMb <= 0) {
+        maxUploadMb = 25;
+    }
+    var maxUploadBytes = Math.floor(maxUploadMb * 1024 * 1024);
 
-        if (!fileInput || !uploadBtn || !resultBox || !stateLabel || !fileLabel) {
-            console.error('AI upload handler initialization failed: missing required DOM elements.');
-            return;
+    var fileInput = document.getElementById('aiDocumentFile');
+    var uploadBtn = document.getElementById('aiUploadBtn');
+    var stateLabel = document.getElementById('aiUploadState');
+    var resultBox = document.getElementById('aiUploadResult');
+    var fileLabel = document.getElementById('selectedAiFileLabel');
+    var progressWrap = document.getElementById('aiUploadProgressWrap');
+    var progressBar = document.getElementById('aiUploadProgressBar');
+    var progressPercent = document.getElementById('aiUploadPercent');
+
+    var searchInput = document.getElementById('aiDocumentsSearch');
+    var searchBtn = document.getElementById('aiDocumentsSearchBtn');
+    var retryBtn = document.getElementById('aiDocumentsRetryBtn');
+    var loadingState = document.getElementById('aiDocumentsLoading');
+    var errorState = document.getElementById('aiDocumentsError');
+    var errorText = document.getElementById('aiDocumentsErrorText');
+    var emptyState = document.getElementById('aiDocumentsEmpty');
+    var tableWrap = document.getElementById('aiDocumentsTableWrap');
+    var rowsHost = document.getElementById('aiDocumentsRows');
+    var pagination = document.getElementById('aiDocumentsPagination');
+    var prevBtn = document.getElementById('aiDocsPrevBtn');
+    var nextBtn = document.getElementById('aiDocsNextBtn');
+    var pageMeta = document.getElementById('aiDocsPageMeta');
+
+    var currentPage = 1;
+    var pageSize = 10;
+    var totalCount = 0;
+    var currentSearch = '';
+    var isUploading = false;
+    var isLoadingDocuments = false;
+
+    function safeText(value) {
+        if (value === null || value === undefined) {
+            return '';
         }
 
-        if (uploadBtn.dataset.aiUploadBound === 'true') {
-            return;
+        return String(value)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
+    function getFriendlyError(status, payload, fallbackText) {
+        if (status === 401) {
+            return 'Session expired. Please log in again.';
         }
 
-        function setUploadingState(isUploading) {
-            uploadBtn.disabled = isUploading;
-            fileInput.disabled = isUploading;
-            stateLabel.textContent = isUploading ? 'Uploading...' : '';
+        if (status >= 500) {
+            return fallbackText || 'The AI service is currently unavailable. Please try again.';
         }
 
-        function renderResult(type, message, detailsHtml) {
-            resultBox.style.display = 'block';
-            resultBox.className = 'master-panel full';
-            resultBox.innerHTML = '';
-
-            var alert = document.createElement('div');
-            alert.className = type === 'success' ? 'alert alert-success' : 'alert alert-danger';
-            alert.style.marginBottom = '0';
-            alert.innerHTML = '<strong>' + message + '</strong>' + (detailsHtml ? '<div style="margin-top:8px;">' + detailsHtml + '</div>' : '');
-            resultBox.appendChild(alert);
-        }
-
-        function safeText(value) {
-            if (value === null || value === undefined) {
-                return '';
-            }
-
-            return String(value)
-                .replace(/&/g, '&amp;')
-                .replace(/</g, '&lt;')
-                .replace(/>/g, '&gt;')
-                .replace(/"/g, '&quot;')
-                .replace(/'/g, '&#39;');
-        }
-
-        function getClientErrorMessage(status, payload) {
-            if (status >= 500) {
-                return 'Upload failed due to a server issue. Please try again.';
-            }
-
-            if (!payload || typeof payload !== 'object') {
-                return 'Upload failed. Please review the file and try again.';
-            }
-
+        if (payload && typeof payload === 'object') {
             if (typeof payload.error === 'string' && payload.error.trim().length > 0) {
                 return payload.error;
             }
-
             if (typeof payload.detail === 'string' && payload.detail.trim().length > 0) {
                 return payload.detail;
             }
-
             if (typeof payload.title === 'string' && payload.title.trim().length > 0) {
                 return payload.title;
             }
-
-            return 'Upload failed. Please review the file and try again.';
         }
 
-        function isSupportedFileName(fileName) {
-            if (!fileName) {
-                return false;
-            }
+        return fallbackText || 'Request failed. Please try again.';
+    }
 
-            var dotIndex = fileName.lastIndexOf('.');
-            if (dotIndex < 0) {
-                return false;
-            }
-
-            var extension = fileName.substring(dotIndex).toLowerCase();
-            return extension === '.pdf'
-                || extension === '.doc'
-                || extension === '.docx'
-                || extension === '.xls'
-                || extension === '.xlsx'
-                || extension === '.csv';
+    function isSupportedFileName(fileName) {
+        if (!fileName) {
+            return false;
         }
 
-        fileInput.addEventListener('change', function () {
-            if (!fileInput.files || fileInput.files.length === 0) {
-                fileLabel.textContent = 'No file selected.';
-                return;
-            }
+        var dotIndex = fileName.lastIndexOf('.');
+        if (dotIndex < 0) {
+            return false;
+        }
 
-            var selectedFileName = fileInput.files[0].name || '';
-            if (!isSupportedFileName(selectedFileName)) {
-                fileInput.value = '';
-                fileLabel.textContent = 'No file selected.';
-                renderResult('error', 'Unsupported file type. Please choose PDF, DOC, DOCX, XLS, XLSX, or CSV.');
-                return;
-            }
+        var extension = fileName.substring(dotIndex).toLowerCase();
+        return extension === '.pdf'
+            || extension === '.doc'
+            || extension === '.docx'
+            || extension === '.xls'
+            || extension === '.xlsx'
+            || extension === '.csv';
+    }
 
-            fileLabel.textContent = selectedFileName;
+    function setUploadingState(busy) {
+        isUploading = busy;
+        uploadBtn.disabled = busy;
+        fileInput.disabled = busy;
+        stateLabel.textContent = busy ? 'Uploading...' : '';
+    }
+
+    function resetProgress() {
+        progressWrap.style.display = 'none';
+        progressBar.style.width = '0%';
+        progressPercent.textContent = '0%';
+    }
+
+    function setProgress(percent) {
+        var clamped = Math.max(0, Math.min(100, Math.round(percent)));
+        progressWrap.style.display = 'block';
+        progressBar.style.width = clamped + '%';
+        progressPercent.textContent = clamped + '%';
+    }
+
+    function renderUploadResult(type, message, detailsHtml) {
+        resultBox.style.display = 'block';
+        resultBox.className = 'master-panel full';
+        resultBox.innerHTML = '';
+
+        var alert = document.createElement('div');
+        alert.className = type === 'success' ? 'alert alert-success' : 'alert alert-danger';
+        alert.innerHTML = '<strong>' + safeText(message) + '</strong>' + (detailsHtml ? '<div style="margin-top:8px;">' + detailsHtml + '</div>' : '');
+        resultBox.appendChild(alert);
+    }
+
+    function setDocumentsState(state, message) {
+        loadingState.style.display = state === 'loading' ? 'block' : 'none';
+        errorState.style.display = state === 'error' ? 'block' : 'none';
+        emptyState.style.display = state === 'empty' ? 'block' : 'none';
+        tableWrap.style.display = state === 'table' ? 'block' : 'none';
+        pagination.style.display = state === 'table' ? 'flex' : 'none';
+        if (state === 'error') {
+            errorText.textContent = message || 'Unable to load documents right now.';
+        }
+        if (state === 'empty') {
+            emptyState.textContent = message || 'No AI documents found for this tenant.';
+        }
+    }
+
+    function formatDateUtc(value) {
+        if (!value) {
+            return '-';
+        }
+
+        var dt = new Date(value);
+        if (isNaN(dt.getTime())) {
+            return '-';
+        }
+
+        return dt.toLocaleString(undefined, {
+            year: 'numeric',
+            month: 'short',
+            day: '2-digit',
+            hour: '2-digit',
+            minute: '2-digit'
         });
+    }
 
-        uploadBtn.addEventListener('click', async function () {
-            console.log('AI upload button clicked');
-            resultBox.style.display = 'none';
-            resultBox.innerHTML = '';
+    function renderDocuments(items) {
+        rowsHost.innerHTML = '';
+        for (var i = 0; i < items.length; i++) {
+            var item = items[i] || {};
+            var tr = document.createElement('tr');
+            tr.innerHTML =
+                '<td class="docs-file-name">' + safeText(item.fileName || '-') + '</td>' +
+                '<td>' + safeText(formatDateUtc(item.uploadedUtc)) + '</td>' +
+                '<td>' + safeText(item.chunkCount != null ? String(item.chunkCount) : '0') + '</td>';
+            rowsHost.appendChild(tr);
+        }
+    }
 
-            if (!fileInput.files || fileInput.files.length === 0) {
-                renderResult('error', 'Please select a file before uploading.');
+    function renderPagination() {
+        var totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
+        prevBtn.disabled = currentPage <= 1 || isLoadingDocuments;
+        nextBtn.disabled = currentPage >= totalPages || isLoadingDocuments;
+        pageMeta.textContent = 'Page ' + currentPage + ' of ' + totalPages + ' • ' + totalCount + ' document(s)';
+    }
+
+    async function loadDocuments(pageToLoad) {
+        if (isLoadingDocuments) {
+            return;
+        }
+
+        isLoadingDocuments = true;
+        currentPage = pageToLoad;
+        setDocumentsState('loading');
+        renderPagination();
+
+        try {
+            var url = '/api/ai/documents?page=' + encodeURIComponent(String(currentPage))
+                + '&pageSize=' + encodeURIComponent(String(pageSize));
+            if (currentSearch) {
+                url += '&search=' + encodeURIComponent(currentSearch);
+            }
+
+            var response = await fetch(url, {
+                method: 'GET',
+                credentials: 'same-origin',
+                headers: {
+                    'Accept': 'application/json'
+                }
+            });
+
+            var raw = await response.text();
+            var payload = null;
+            if (raw) {
+                try {
+                    payload = JSON.parse(raw);
+                } catch (_ignored) {
+                    payload = null;
+                }
+            }
+
+            if (!response.ok || !payload || typeof payload !== 'object') {
+                setDocumentsState('error', getFriendlyError(response.status, payload, 'Unable to load documents. Please try again.'));
                 return;
             }
 
-            var file = fileInput.files[0];
-            if (!isSupportedFileName(file.name || '')) {
-                renderResult('error', 'Unsupported file type. Please choose PDF, DOC, DOCX, XLS, XLSX, or CSV.');
+            totalCount = Number(payload.totalCount) || 0;
+            currentPage = Number(payload.page) || currentPage;
+            pageSize = Number(payload.pageSize) || pageSize;
+            var docs = Array.isArray(payload.documents) ? payload.documents : [];
+
+            if (docs.length === 0) {
+                setDocumentsState('empty', currentSearch ? 'No documents matched your search.' : 'No AI documents found for this tenant.');
                 return;
             }
 
-            var formData = new FormData();
-            formData.append('file', file, file.name);
+            renderDocuments(docs);
+            setDocumentsState('table');
+            renderPagination();
+        } catch (_networkError) {
+            setDocumentsState('error', 'Unable to reach the AI service. Please try again.');
+        } finally {
+            isLoadingDocuments = false;
+            renderPagination();
+        }
+    }
 
-            setUploadingState(true);
-            try {
-                var response = await fetch('/api/ai/documents', {
-                    method: 'POST',
-                    body: formData,
-                    credentials: 'same-origin'
-                });
+    function uploadFileWithProgress(file) {
+        return new Promise(function (resolve, reject) {
+            var xhr = new XMLHttpRequest();
+            xhr.open('POST', '/api/ai/documents', true);
+            xhr.withCredentials = true;
 
-                var raw = await response.text();
+            xhr.upload.onprogress = function (event) {
+                if (event.lengthComputable) {
+                    setProgress((event.loaded / event.total) * 100);
+                }
+            };
+
+            xhr.onload = function () {
                 var payload = null;
-                if (raw) {
+                if (xhr.responseText) {
                     try {
-                        payload = JSON.parse(raw);
+                        payload = JSON.parse(xhr.responseText);
                     } catch (_ignored) {
                         payload = null;
                     }
                 }
 
-                if (response.ok) {
-                    var details = '';
-                    if (payload && typeof payload === 'object') {
-                        details += '<div><b>Document ID:</b> ' + safeText(payload.documentId || '') + '</div>';
-                        details += '<div><b>File Name:</b> ' + safeText(payload.originalFileName || file.name) + '</div>';
-                        details += '<div><b>Chunks:</b> ' + safeText(payload.chunkCount != null ? payload.chunkCount : '') + '</div>';
-                    }
-
-                    renderResult('success', 'Document uploaded successfully.', details);
-                    fileInput.value = '';
-                    fileLabel.textContent = 'No file selected.';
+                if (xhr.status >= 200 && xhr.status < 300) {
+                    setProgress(100);
+                    resolve(payload || {});
                     return;
                 }
 
-                var errorMessage = getClientErrorMessage(response.status, payload);
-                renderResult('error', safeText(errorMessage));
-            } catch (_networkError) {
-                renderResult('error', 'Unable to reach the AI service. Please try again.');
-            } finally {
-                setUploadingState(false);
-            }
+                reject({ status: xhr.status, payload: payload });
+            };
+
+            xhr.onerror = function () {
+                reject({ status: 0, payload: null });
+            };
+
+            var formData = new FormData();
+            formData.append('file', file, file.name);
+            xhr.send(formData);
         });
-
-        uploadBtn.dataset.aiUploadBound = 'true';
-        console.log('AI upload handler initialized');
     }
 
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', initializeAiUploadHandlers, { once: true });
-    } else {
-        initializeAiUploadHandlers();
+    async function onUploadClicked() {
+        if (isUploading) {
+            return;
+        }
+
+        resultBox.style.display = 'none';
+        resultBox.innerHTML = '';
+
+        if (!fileInput.files || fileInput.files.length === 0) {
+            renderUploadResult('error', 'Please select a file before uploading.');
+            return;
+        }
+
+        var file = fileInput.files[0];
+        if (!isSupportedFileName(file.name || '')) {
+            renderUploadResult('error', 'Unsupported file type. Please choose PDF, DOC, DOCX, XLS, XLSX, or CSV.');
+            return;
+        }
+
+        if (file.size > maxUploadBytes) {
+            renderUploadResult('error', 'The selected file exceeds the maximum size of ' + maxUploadMb + ' MB.');
+            return;
+        }
+
+        setUploadingState(true);
+        setProgress(0);
+        try {
+            var payload = await uploadFileWithProgress(file);
+
+            var details = '';
+            details += '<div><b>Document ID:</b> ' + safeText(payload.documentId || '') + '</div>';
+            details += '<div><b>File Name:</b> ' + safeText(payload.originalFileName || file.name) + '</div>';
+            details += '<div><b>Chunks:</b> ' + safeText(payload.chunkCount != null ? String(payload.chunkCount) : '') + '</div>';
+
+            renderUploadResult('success', 'Document uploaded successfully.', details);
+            fileInput.value = '';
+            fileLabel.textContent = 'No file selected.';
+            await loadDocuments(1);
+        } catch (error) {
+            var message = getFriendlyError(error && error.status ? error.status : 0, error ? error.payload : null, 'Upload failed. Please try again.');
+            renderUploadResult('error', message);
+        } finally {
+            setUploadingState(false);
+            setTimeout(function () {
+                resetProgress();
+            }, 600);
+        }
     }
+
+    fileInput.addEventListener('change', function () {
+        if (!fileInput.files || fileInput.files.length === 0) {
+            fileLabel.textContent = 'No file selected.';
+            return;
+        }
+
+        var selectedFile = fileInput.files[0];
+        if (!isSupportedFileName(selectedFile.name || '')) {
+            fileInput.value = '';
+            fileLabel.textContent = 'No file selected.';
+            renderUploadResult('error', 'Unsupported file type. Please choose PDF, DOC, DOCX, XLS, XLSX, or CSV.');
+            return;
+        }
+
+        if (selectedFile.size > maxUploadBytes) {
+            fileInput.value = '';
+            fileLabel.textContent = 'No file selected.';
+            renderUploadResult('error', 'The selected file exceeds the maximum size of ' + maxUploadMb + ' MB.');
+            return;
+        }
+
+        fileLabel.textContent = selectedFile.name;
+    });
+
+    uploadBtn.addEventListener('click', onUploadClicked);
+
+    searchBtn.addEventListener('click', function () {
+        currentSearch = (searchInput.value || '').trim();
+        loadDocuments(1);
+    });
+
+    searchInput.addEventListener('keydown', function (event) {
+        if (event.key === 'Enter') {
+            event.preventDefault();
+            currentSearch = (searchInput.value || '').trim();
+            loadDocuments(1);
+        }
+    });
+
+    retryBtn.addEventListener('click', function () {
+        loadDocuments(currentPage);
+    });
+
+    prevBtn.addEventListener('click', function () {
+        if (currentPage > 1 && !isLoadingDocuments) {
+            loadDocuments(currentPage - 1);
+        }
+    });
+
+    nextBtn.addEventListener('click', function () {
+        var totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
+        if (currentPage < totalPages && !isLoadingDocuments) {
+            loadDocuments(currentPage + 1);
+        }
+    });
+
+    resetProgress();
+    loadDocuments(1);
 })();
 </script>
 }

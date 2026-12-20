@@ -3,6 +3,7 @@ using System.IO;
 using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
+using LMSWebUI.Models.AI;
 using LMSWebUI.Services;
 using LMSWebUI.Services.AI;
 using Microsoft.AspNetCore.Authorization;
@@ -38,6 +39,48 @@ namespace LMSWebUI.Controllers
                 application = "LMSWebUI",
                 controller = "AiDocumentsController"
             });
+        }
+
+        [HttpGet]
+        [ProducesResponseType(typeof(AiDocumentListResponse), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(StatusCodes.Status503ServiceUnavailable)]
+        public async Task<IActionResult> List(
+            [FromQuery] int page = 1,
+            [FromQuery] int pageSize = 10,
+            [FromQuery] string search = null,
+            CancellationToken cancellationToken = default)
+        {
+            try
+            {
+                var response = await _aiMasterApiClient.ListDocumentsAsync<AiDocumentListResponse>(
+                    page,
+                    pageSize,
+                    search,
+                    cancellationToken);
+
+                return ToActionResult(response);
+            }
+            catch (UnauthorizedAccessException ex)
+            {
+                _logger.LogWarning(ex, "AI documents listing authentication validation failed before downstream call. ResponseFromMasterApi={ResponseFromMasterApi}", false);
+                return Unauthorized(new ProblemDetails
+                {
+                    Title = "Authentication required.",
+                    Detail = "Session expired. Please log in again.",
+                    Status = StatusCodes.Status401Unauthorized
+                });
+            }
+            catch (HttpRequestException ex)
+            {
+                _logger.LogError(ex, "AI documents listing downstream request failed. ResponseFromMasterApi={ResponseFromMasterApi}", false);
+                return StatusCode(StatusCodes.Status503ServiceUnavailable, new ProblemDetails
+                {
+                    Title = "AI service unavailable.",
+                    Detail = "Unable to reach the AI service.",
+                    Status = StatusCodes.Status503ServiceUnavailable
+                });
+            }
         }
 
         [HttpPost]

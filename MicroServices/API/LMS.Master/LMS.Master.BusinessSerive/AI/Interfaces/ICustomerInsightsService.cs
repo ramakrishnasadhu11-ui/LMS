@@ -1,0 +1,11 @@
+using System.Threading;
+using System.Threading.Tasks;
+using LMS.Master.DTO.AI;
+
+namespace LMS.Master.BusinessSerive.AI.Interfaces
+{
+    public interface ICustomerInsightsService
+    {
+        Task<ScopedCustomerOutstandingBalancesResult> GetScopedOutstandingBalancesAsync(CancellationToken cancellationToken);
+    }
+}

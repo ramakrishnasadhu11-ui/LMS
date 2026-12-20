@@ -121,7 +121,8 @@ namespace LMS.Master.WebApi
             services.AddAuthorization();
             services.AddMcpServer()
                 .WithHttpTransport()
-                .WithTools<LaundryRagMcpTools>();
+                .WithTools<LaundryRagMcpTools>()
+                .WithTools<LaundryPricingMcpTools>();
             services.Configure<AiIntegrationOptions>(Configuration.GetSection("AI"));
             services.AddHostedService<InspectionNotificationWorker>();
             services.AddDbContext<MasterDbContext>(options =>

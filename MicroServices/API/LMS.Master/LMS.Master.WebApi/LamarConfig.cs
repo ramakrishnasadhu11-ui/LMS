@@ -32,7 +32,12 @@ namespace LMS.Master.WebApi
             lamarRegistryContainer.AddScoped<IDocumentTextExtractor, DocumentTextExtractor>();
             lamarRegistryContainer.AddScoped<IDocumentChunker, DocumentChunker>();
             lamarRegistryContainer.AddScoped<IRagService, RagService>();
+            lamarRegistryContainer.AddScoped<IHybridAiAnswerService, HybridAiAnswerService>();
+            lamarRegistryContainer.AddScoped<IScopedLaundryPricingService, ScopedLaundryPricingService>();
+            lamarRegistryContainer.AddScoped<IBusinessAnalyticsService, ScopedBusinessAnalyticsService>();
+            lamarRegistryContainer.AddScoped<ICustomerInsightsService, ScopedCustomerInsightsService>();
             lamarRegistryContainer.AddScoped<LaundryRagMcpTools>();
+            lamarRegistryContainer.AddScoped<LaundryPricingMcpTools>();
             lamarRegistryContainer.AddHttpClient<IEmbeddingService, OpenAiEmbeddingService>((serviceProvider, client) =>
             {
                 var options = serviceProvider.GetRequiredService<IOptions<AiIntegrationOptions>>().Value;

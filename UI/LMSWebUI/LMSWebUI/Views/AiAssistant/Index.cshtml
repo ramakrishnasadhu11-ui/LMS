@@ -1,6 +1,7 @@
 @{
     ViewData["Title"] = "AI Assistant";
     Layout = "~/Views/Shared/_HeaderMenuItemsLayout.cshtml";
+    var seededPrompt = Context?.Request?.Query["q"].ToString() ?? string.Empty;
 }
 
 <section class="master-page ai-assistant-page">
@@ -31,8 +32,14 @@
                                   class="form-control ask-input"
                                   rows="4"
                                   maxlength="4000"
-                                  placeholder="Example: What are the available laundry services and pricing rules?"></textarea>
+                                  placeholder="Example: What are the available laundry services and pricing rules?">@seededPrompt</textarea>
                         <div class="master-hint">Tip: Specific questions usually produce better results.</div>
+
+                        <div class="quick-prompts" aria-label="Suggested prompts">
+                            <button type="button" class="quick-prompt-btn" data-ai-prompt="Give me business analytics summary for revenue, pending payments, and order trends for this store.">Business Analytics Summary</button>
+                            <button type="button" class="quick-prompt-btn" data-ai-prompt="Give me customer insights including active customers, repeat orders, and low engagement risk.">Customer Insights Summary</button>
+                            <button type="button" class="quick-prompt-btn" data-ai-prompt="What are the top service categories and pricing recommendations based on available documents?">Service &amp; Pricing Guidance</button>
+                        </div>
                     </div>
 
                     <div class="ask-actions">
@@ -67,14 +74,25 @@
                     </div>
 
                     <div class="chat-bubble assistant">
-                        <div class="chat-bubble-header">Assistant answer</div>
+                        <div class="chat-bubble-header ai-answer-header">
+                            <span>Assistant answer</span>
+                            <span class="ai-answer-actions">
+                                <button type="button" class="ai-answer-action-btn" id="copyAiAnswerBtn">Copy</button>
+                                <span id="aiCopyState" class="master-hint" aria-live="polite"></span>
+                            </span>
+                        </div>
                         <div id="aiAnswerText" class="chat-bubble-body ai-answer-text"></div>
                     </div>
                 </div>
 
                 <div id="aiSourcesWrap" class="sources-wrap" style="display:none;">
-                    <h4 class="sources-title"><i class="fa fa-files-o" aria-hidden="true"></i> Source Documents</h4>
-                    <div id="aiSourcesList" class="sources-grid"></div>
+                    <button type="button" class="sources-title-btn" id="aiSourcesToggleBtn" aria-expanded="true">
+                        <span class="sources-title"><i class="fa fa-files-o" aria-hidden="true"></i> Source Documents</span>
+                        <span class="sources-toggle-icon" id="aiSourcesToggleIcon"><i class="fa fa-chevron-up" aria-hidden="true"></i></span>
+                    </button>
+                    <div id="aiSourcesBody">
+                        <div id="aiSourcesList" class="sources-grid"></div>
+                    </div>
                 </div>
             </div>
         </div>
@@ -82,6 +100,16 @@
 </section>
 
 <style>
+    .ai-assistant-page {
+        --ai-primary: var(--els-primary, #1f5f8f);
+        --ai-primary-dark: var(--els-primary-dark, #17496d);
+        --ai-primary-light: var(--els-primary-light, #4f8fbe);
+        --ai-surface: var(--els-surface, #ffffff);
+        --ai-border: var(--els-border, #d9e2ec);
+        --ai-text: var(--els-text, #243447);
+        --ai-muted: var(--els-muted, #6b7a89);
+    }
+
     .ai-assistant-page,
     .ai-assistant-page input,
     .ai-assistant-page button,
@@ -98,21 +126,21 @@
 
     .ai-assistant-page.master-page {
         padding: 14px;
-        background: linear-gradient(180deg, #f2f6ff 0%, #f8fbff 240px, #f7f9fc 100%);
+        background: linear-gradient(180deg, #f2f6ff 0%, #f8fbff 240px, var(--els-page-bg, #f7f9fc) 100%);
     }
 
     .ai-assistant-page .master-box {
         max-width: 1240px;
         margin: 0 auto;
-        background: #ffffff;
+        background: var(--ai-surface);
         border-radius: 16px;
-        border: 1px solid #d4e0f6;
+        border: 1px solid var(--ai-border);
         box-shadow: 0 16px 32px rgba(8, 35, 85, 0.10);
         overflow: hidden;
     }
 
     .ai-assistant-page .master-title {
-        background: linear-gradient(125deg, #081f50 0%, #123b91 62%, #1d58bf 100%);
+        background: linear-gradient(125deg, var(--ai-primary-dark) 0%, var(--ai-primary) 62%, var(--ai-primary-light) 100%);
         color: #fff;
         padding: 14px 18px;
     }
@@ -158,10 +186,10 @@
     }
 
     .ai-assistant-page .master-panel {
-        border: 1px solid #d6e2f6;
+        border: 1px solid var(--ai-border);
         border-radius: 12px;
         padding: 10px;
-        background: linear-gradient(180deg, #ffffff 0%, #fbfdff 100%);
+        background: linear-gradient(180deg, var(--ai-surface) 0%, #fbfdff 100%);
         box-shadow: 0 8px 18px rgba(11, 45, 99, 0.06);
         margin-bottom: 12px;
     }
@@ -195,13 +223,13 @@
         font-size: 14px;
         font-weight: 700;
         margin-bottom: 3px;
-        color: #143f93;
+        color: var(--ai-primary-dark);
     }
 
     .ai-assistant-page .master-panel-subtitle {
         margin: 0;
         font-size: 12px;
-        color: #6077a1;
+        color: var(--ai-muted);
     }
 
     .ai-assistant-page .master-field {
@@ -213,7 +241,7 @@
     .ai-assistant-page .master-field label {
         font-size: 12px;
         font-weight: 600;
-        color: #2b4678;
+        color: var(--ai-text);
     }
 
     .ai-assistant-page .master-form-row {
@@ -252,9 +280,9 @@
 
     .ai-assistant-page .master-btn {
         min-height: 36px;
-        border: 1px solid #1f59bc;
+        border: 1px solid var(--ai-primary);
         border-radius: 6px;
-        background: linear-gradient(180deg, #2d6fd0 0%, #215dbb 100%);
+        background: linear-gradient(180deg, var(--ai-primary-light) 0%, var(--ai-primary) 100%);
         color: #fff;
         font-weight: 600;
         cursor: pointer;
@@ -282,7 +310,30 @@
 
     .ai-assistant-page .master-hint {
         font-size: 12px;
-        color: #5c7097;
+        color: var(--ai-muted);
+    }
+
+    .ai-assistant-page .quick-prompts {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 7px;
+        margin-top: 8px;
+    }
+
+    .ai-assistant-page .quick-prompt-btn {
+        border: 1px solid #d4e0f6;
+        border-radius: 999px;
+        background: #f5f9ff;
+        color: #1d4f9d;
+        font-size: 11px;
+        font-weight: 600;
+        padding: 5px 10px;
+        cursor: pointer;
+    }
+
+    .ai-assistant-page .quick-prompt-btn:hover {
+        background: #eaf3ff;
+        border-color: #b8cff2;
     }
 
     .ai-assistant-page .ai-loading {
@@ -322,8 +373,39 @@
         margin-bottom: 4px;
     }
 
+    .ai-assistant-page .ai-answer-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+
+    .ai-assistant-page .ai-answer-actions {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+    }
+
+    .ai-assistant-page .ai-answer-action-btn {
+        border: 1px solid #d0def5;
+        border-radius: 999px;
+        background: #f5f9ff;
+        color: #1d4f9d;
+        font-size: 11px;
+        font-weight: 700;
+        padding: 3px 10px;
+        cursor: pointer;
+        line-height: 1.4;
+    }
+
+    .ai-assistant-page .ai-answer-action-btn:hover {
+        background: #eaf3ff;
+        border-color: #b8cff2;
+    }
+
     .ai-assistant-page .chat-bubble-body {
-        color: #2a406d;
+        color: var(--ai-text);
         line-height: 1.5;
         white-space: pre-wrap;
         word-break: break-word;
@@ -333,14 +415,31 @@
         margin-top: 10px;
     }
 
-    .ai-assistant-page .sources-title {
+    .ai-assistant-page .sources-title-btn {
+        border: 0;
+        background: transparent;
+        width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0;
         margin: 0 0 8px;
+        cursor: pointer;
+    }
+
+    .ai-assistant-page .sources-title {
+        margin: 0;
         font-size: 13px;
         font-weight: 700;
         color: #123a87;
         display: inline-flex;
         align-items: center;
         gap: 6px;
+    }
+
+    .ai-assistant-page .sources-toggle-icon {
+        color: #476ba5;
+        font-size: 12px;
     }
 
     .ai-assistant-page .sources-grid {
@@ -410,6 +509,12 @@
     var answerText = document.getElementById('aiAnswerText');
     var sourcesWrap = document.getElementById('aiSourcesWrap');
     var sourcesList = document.getElementById('aiSourcesList');
+    var sourcesBody = document.getElementById('aiSourcesBody');
+    var sourcesToggleButton = document.getElementById('aiSourcesToggleBtn');
+    var sourcesToggleIcon = document.getElementById('aiSourcesToggleIcon');
+    var copyAnswerButton = document.getElementById('copyAiAnswerBtn');
+    var copyState = document.getElementById('aiCopyState');
+    var quickPromptButtons = document.querySelectorAll('.quick-prompt-btn');
 
     var isSubmitting = false;
 
@@ -419,6 +524,20 @@
         questionInput.disabled = busy;
         stateLabel.textContent = busy ? 'Please wait...' : '';
         loadingIndicator.style.display = busy ? 'inline-flex' : 'none';
+    }
+
+    function bindQuickPrompts() {
+        if (!quickPromptButtons || quickPromptButtons.length === 0) {
+            return;
+        }
+
+        for (var i = 0; i < quickPromptButtons.length; i++) {
+            quickPromptButtons[i].addEventListener('click', function () {
+                var prompt = this.getAttribute('data-ai-prompt') || '';
+                questionInput.value = prompt;
+                questionInput.focus();
+            });
+        }
     }
 
     function escapeHtml(value) {
@@ -449,6 +568,18 @@
     function hideResult() {
         resultBox.style.display = 'none';
         resultBox.innerHTML = '';
+    }
+
+    function setSourcesExpanded(expanded) {
+        if (!sourcesBody || !sourcesToggleButton || !sourcesToggleIcon) {
+            return;
+        }
+
+        sourcesBody.style.display = expanded ? 'block' : 'none';
+        sourcesToggleButton.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+        sourcesToggleIcon.innerHTML = expanded
+            ? '<i class="fa fa-chevron-up" aria-hidden="true"></i>'
+            : '<i class="fa fa-chevron-down" aria-hidden="true"></i>';
     }
 
     function renderSources(sources) {
@@ -482,6 +613,35 @@
         }
 
         sourcesWrap.style.display = 'block';
+        setSourcesExpanded(true);
+    }
+
+    async function copyAnswerToClipboard() {
+        var text = (answerText.textContent || '').trim();
+        if (!text) {
+            copyState.textContent = 'Nothing to copy yet.';
+            return;
+        }
+
+        try {
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                await navigator.clipboard.writeText(text);
+            } else {
+                var fallbackInput = document.createElement('textarea');
+                fallbackInput.value = text;
+                fallbackInput.setAttribute('readonly', 'readonly');
+                fallbackInput.style.position = 'absolute';
+                fallbackInput.style.left = '-9999px';
+                document.body.appendChild(fallbackInput);
+                fallbackInput.select();
+                document.execCommand('copy');
+                document.body.removeChild(fallbackInput);
+            }
+
+            copyState.textContent = 'Copied.';
+        } catch (_copyError) {
+            copyState.textContent = 'Copy failed.';
+        }
     }
 
     function showAnswer(payload) {
@@ -527,6 +687,7 @@
         answerPanel.style.display = 'none';
         questionEchoWrap.style.display = 'none';
         sourcesList.innerHTML = '';
+        copyState.textContent = '';
 
         var question = (questionInput.value || '').trim();
         if (question.length < 3) {
@@ -571,12 +732,30 @@
     }
 
     askButton.addEventListener('click', askQuestion);
+    bindQuickPrompts();
+    if (sourcesToggleButton) {
+        sourcesToggleButton.addEventListener('click', function () {
+            var expanded = sourcesToggleButton.getAttribute('aria-expanded') === 'true';
+            setSourcesExpanded(!expanded);
+        });
+    }
+
+    if (copyAnswerButton) {
+        copyAnswerButton.addEventListener('click', function () {
+            copyAnswerToClipboard();
+        });
+    }
+
     questionInput.addEventListener('keydown', function (event) {
         if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
             event.preventDefault();
             askQuestion();
         }
     });
+
+    if ((questionInput.value || '').trim().length > 0) {
+        questionInput.focus();
+    }
 })();
 </script>
 }
