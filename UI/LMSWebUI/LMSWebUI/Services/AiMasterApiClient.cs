@@ -18,6 +18,8 @@ namespace LMSWebUI.Services
     {
         private const string AccessTokenSessionKey = "AccessToken";
         private const string AccessTokenExpiresAtUtcSessionKey = "AccessTokenExpiresAtUtc";
+        private const string TenantNameSessionKey = "TenantName";
+        private const string TenantStoreSessionKey = "TenantStore";
         private const string ReLoginMessage = "Session expired. Please log in again.";
 
         private static readonly JsonSerializerOptions JsonOptions = new JsonSerializerOptions
@@ -107,18 +109,98 @@ namespace LMSWebUI.Services
                 responseBody);
         }
 
+        public async Task<AiMasterApiResponse<TResponse>> ListDocumentsAsync<TResponse>(
+            int page,
+            int pageSize,
+            string search,
+            CancellationToken cancellationToken = default)
+        {
+            var client = CreateClient();
+            var query = new StringBuilder("api/ai/documents?");
+            query.Append("page=").Append(Uri.EscapeDataString(page.ToString(CultureInfo.InvariantCulture)));
+            query.Append("&pageSize=").Append(Uri.EscapeDataString(pageSize.ToString(CultureInfo.InvariantCulture)));
+            if (!string.IsNullOrWhiteSpace(search))
+            {
+                query.Append("&search=").Append(Uri.EscapeDataString(search.Trim()));
+            }
+
+            using var request = new HttpRequestMessage(HttpMethod.Get, query.ToString());
+            ApplyAuthorization(request);
+            ApplyMcpTenantStoreScopeHeaders(request);
+            request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
+
+            using var response = await client.SendAsync(
+                request,
+                HttpCompletionOption.ResponseHeadersRead,
+                cancellationToken);
+
+            var responseBody = await response.Content.ReadAsStringAsync(cancellationToken);
+            var typedPayload = DeserializeResponse<TResponse>(responseBody);
+            return new AiMasterApiResponse<TResponse>(
+                (int)response.StatusCode,
+                response.Content.Headers.ContentType?.MediaType,
+                typedPayload,
+                responseBody);
+        }
+
         public async Task<AiMasterApiResponse<TResponse>> AskAsync<TResponse>(
             object request,
             CancellationToken cancellationToken = default)
         {
-            return await SendJsonAsync<TResponse>("api/ai/ask", request, cancellationToken);
+            if (request == null)
+            {
+                throw new ArgumentNullException(nameof(request));
+            }
+
+            var client = CreateClient();
+            using var httpRequest = new HttpRequestMessage(HttpMethod.Post, "api/ai/ask");
+            ApplyAuthorization(httpRequest);
+            ApplyMcpTenantStoreScopeHeaders(httpRequest);
+            httpRequest.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
+            httpRequest.Content = JsonContent.Create(request);
+
+            using var response = await client.SendAsync(
+                httpRequest,
+                HttpCompletionOption.ResponseHeadersRead,
+                cancellationToken);
+
+            var responseBody = await response.Content.ReadAsStringAsync(cancellationToken);
+            var typedPayload = DeserializeResponse<TResponse>(responseBody);
+            return new AiMasterApiResponse<TResponse>(
+                (int)response.StatusCode,
+                response.Content.Headers.ContentType?.MediaType,
+                typedPayload,
+                responseBody);
         }
 
         public async Task<AiMasterApiResponse<TResponse>> SendMcpAsync<TResponse>(
             object request,
             CancellationToken cancellationToken = default)
         {
-            return await SendJsonAsync<TResponse>("mcp", request, cancellationToken);
+            if (request == null)
+            {
+                throw new ArgumentNullException(nameof(request));
+            }
+
+            var client = CreateClient();
+            using var httpRequest = new HttpRequestMessage(HttpMethod.Post, "mcp");
+            ApplyAuthorization(httpRequest);
+            ApplyMcpTenantStoreScopeHeaders(httpRequest);
+            httpRequest.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
+            httpRequest.Content = JsonContent.Create(request);
+
+            using var response = await client.SendAsync(
+                httpRequest,
+                HttpCompletionOption.ResponseHeadersRead,
+                cancellationToken);
+
+            var responseBody = await response.Content.ReadAsStringAsync(cancellationToken);
+            var typedPayload = DeserializeResponse<TResponse>(responseBody);
+            return new AiMasterApiResponse<TResponse>(
+                (int)response.StatusCode,
+                response.Content.Headers.ContentType?.MediaType,
+                typedPayload,
+                responseBody);
         }
 
         private async Task<AiMasterApiResponse<TResponse>> SendJsonAsync<TResponse>(
@@ -166,6 +248,28 @@ namespace LMSWebUI.Services
             }
 
             request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+        }
+
+        private void ApplyMcpTenantStoreScopeHeaders(HttpRequestMessage request)
+        {
+            var httpContext = _httpContextAccessor?.HttpContext;
+            if (httpContext?.Session == null)
+            {
+                throw new UnauthorizedAccessException("Session scope is unavailable. Please log in again.");
+            }
+
+            var tenantName = httpContext.Session.GetString(TenantNameSessionKey)?.Trim();
+            var storeCode = httpContext.Session.GetString(TenantStoreSessionKey)?.Trim();
+
+            if (string.IsNullOrWhiteSpace(tenantName) || string.IsNullOrWhiteSpace(storeCode))
+            {
+                throw new UnauthorizedAccessException("Selected tenant/store is missing from session. Please select a store and log in again.");
+            }
+
+            request.Headers.Remove("X-TenantName");
+            request.Headers.Remove("X-StoreCode");
+            request.Headers.TryAddWithoutValidation("X-TenantName", tenantName);
+            request.Headers.TryAddWithoutValidation("X-StoreCode", storeCode);
         }
 
         private bool TryGetValidAccessToken(out string accessToken, out string validationError)
@@ -233,82 +337,54 @@ namespace LMSWebUI.Services
                 return false;
             }
 
-            if (!TryDecodeJwtPayload(tokenParts[1], out var payloadJson))
-            {
-                return false;
-            }
-
             try
             {
-                using var payload = JsonDocument.Parse(payloadJson);
-                if (!payload.RootElement.TryGetProperty("exp", out var expElement))
+                var payloadBytes = DecodeBase64Url(tokenParts[1]);
+                using var document = JsonDocument.Parse(payloadBytes);
+                if (!document.RootElement.TryGetProperty("exp", out var expElement))
                 {
                     return false;
                 }
 
-                long expUnixSeconds;
-                if (expElement.ValueKind == JsonValueKind.Number)
+                long expUnix;
+                if (expElement.ValueKind == JsonValueKind.Number && expElement.TryGetInt64(out expUnix))
                 {
-                    if (!expElement.TryGetInt64(out expUnixSeconds))
-                    {
-                        return false;
-                    }
-                }
-                else if (expElement.ValueKind == JsonValueKind.String)
-                {
-                    if (!long.TryParse(expElement.GetString(), NumberStyles.Integer, CultureInfo.InvariantCulture, out expUnixSeconds))
-                    {
-                        return false;
-                    }
-                }
-                else
-                {
-                    return false;
+                    expiresAtUtc = DateTimeOffset.FromUnixTimeSeconds(expUnix).UtcDateTime;
+                    return true;
                 }
 
-                expiresAtUtc = DateTimeOffset.FromUnixTimeSeconds(expUnixSeconds).UtcDateTime;
-                return true;
+                if (expElement.ValueKind == JsonValueKind.String
+                    && long.TryParse(expElement.GetString(), NumberStyles.Integer, CultureInfo.InvariantCulture, out expUnix))
+                {
+                    expiresAtUtc = DateTimeOffset.FromUnixTimeSeconds(expUnix).UtcDateTime;
+                    return true;
+                }
             }
             catch
             {
-                return false;
             }
+
+            return false;
         }
 
-        private static bool TryDecodeJwtPayload(string jwtPayload, out string payloadJson)
+        private static byte[] DecodeBase64Url(string value)
         {
-            payloadJson = string.Empty;
-            if (string.IsNullOrWhiteSpace(jwtPayload))
+            var base64 = value.Replace('-', '+').Replace('_', '/');
+            switch (base64.Length % 4)
             {
-                return false;
+                case 2:
+                    base64 += "==";
+                    break;
+                case 3:
+                    base64 += "=";
+                    break;
             }
 
-            try
-            {
-                var padded = jwtPayload.Replace('-', '+').Replace('_', '/');
-                var remainder = padded.Length % 4;
-                if (remainder > 0)
-                {
-                    padded = padded.PadRight(padded.Length + (4 - remainder), '=');
-                }
-
-                var bytes = Convert.FromBase64String(padded);
-                payloadJson = Encoding.UTF8.GetString(bytes);
-                return !string.IsNullOrWhiteSpace(payloadJson);
-            }
-            catch
-            {
-                return false;
-            }
+            return Convert.FromBase64String(base64);
         }
 
-        private static TResponse? DeserializeResponse<TResponse>(string responseBody)
+        private static TResponse DeserializeResponse<TResponse>(string responseBody)
         {
-            if (typeof(TResponse) == typeof(string))
-            {
-                return (TResponse)(object)(responseBody ?? string.Empty);
-            }
-
             if (string.IsNullOrWhiteSpace(responseBody))
             {
                 return default;
@@ -324,16 +400,14 @@ namespace LMSWebUI.Services
             }
         }
 
-        private static string TruncateForLog(string? value, int maxLength)
+        private static string TruncateForLog(string value, int maxLength)
         {
-            if (string.IsNullOrEmpty(value) || maxLength <= 0)
+            if (string.IsNullOrEmpty(value) || value.Length <= maxLength)
             {
-                return string.Empty;
+                return value;
             }
 
-            return value.Length <= maxLength
-                ? value
-                : value.Substring(0, maxLength) + "...(truncated)";
+            return value.Substring(0, maxLength) + "...";
         }
     }
 }

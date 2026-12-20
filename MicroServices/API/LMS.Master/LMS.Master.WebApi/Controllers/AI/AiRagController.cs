@@ -15,11 +15,11 @@ namespace LMS.Master.WebApi.Controllers.AI
     [Route("api/ai")]
     public sealed class AiRagController : ControllerBase
     {
-        private readonly IRagService _ragService;
+        private readonly IHybridAiAnswerService _hybridAiAnswerService;
 
-        public AiRagController(IRagService ragService)
+        public AiRagController(IHybridAiAnswerService hybridAiAnswerService)
         {
-            _ragService = ragService;
+            _hybridAiAnswerService = hybridAiAnswerService;
         }
 
         [HttpPost("ask")]
@@ -33,7 +33,7 @@ namespace LMS.Master.WebApi.Controllers.AI
         {
             try
             {
-                var result = await _ragService.AnswerAsync(
+                var result = await _hybridAiAnswerService.AnswerAsync(
                     new RagQuestionRequest(request.Question),
                     cancellationToken);
 

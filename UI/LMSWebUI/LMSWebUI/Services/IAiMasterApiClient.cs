@@ -16,6 +16,12 @@ namespace LMSWebUI.Services
             IFormFile file,
             CancellationToken cancellationToken = default);
 
+        Task<AiMasterApiResponse<TResponse>> ListDocumentsAsync<TResponse>(
+            int page,
+            int pageSize,
+            string search,
+            CancellationToken cancellationToken = default);
+
         Task<AiMasterApiResponse<TResponse>> AskAsync<TResponse>(
             object request,
             CancellationToken cancellationToken = default);

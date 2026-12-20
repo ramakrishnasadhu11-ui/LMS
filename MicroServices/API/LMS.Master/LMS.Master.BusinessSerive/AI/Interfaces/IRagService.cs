@@ -9,5 +9,10 @@ namespace LMS.Master.BusinessSerive.AI.Interfaces
         Task<RagAnswerResult> AnswerAsync(
             RagQuestionRequest request,
             CancellationToken cancellationToken);
+
+        Task<RagAnswerWithEvidenceResult> AnswerWithEvidenceAsync(
+            RagQuestionRequest request,
+            CancellationToken cancellationToken,
+            bool generateAnswer = true);
     }
 }
